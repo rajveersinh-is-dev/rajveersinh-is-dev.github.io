@@ -10,6 +10,10 @@ import { DitherTransitionBand } from './components/common/DitherTransitionBand';
 import { LazyViewportSection } from './components/common/LazyViewportSection';
 import { BootIntro } from './components/common/BootIntro';
 import { SkillsMarquee } from './components/common/SkillsMarquee';
+import { FilmGrainOverlay } from './components/common/FilmGrainOverlay';
+import { CursorGlow } from './components/common/CursorGlow';
+import { KonamiEasterEgg } from './components/common/KonamiEasterEgg';
+import { ToastContainer } from './components/common/Toast';
 import { useSmoothScroll } from './utils/useSmoothScroll';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
@@ -43,6 +47,14 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen bg-bg-void text-text-primary selection:bg-academic-amber/20 selection:text-academic-amber font-serif relative">
       {/* High-Performance CRT Scanline Overlay in DEC VT220 Amber Mode */}
       {theme === 'amber-crt' && <div className="crt-scanlines" aria-hidden="true" />}
+
+      {/* Subtle Pre-Rendered Film Grain & Soft Theme-Tinted Cursor Glow */}
+      <FilmGrainOverlay />
+      <CursorGlow />
+
+      {/* Konami Code Easter Egg & Aria-Live Notification Toast */}
+      <KonamiEasterEgg />
+      <ToastContainer />
 
       {/* First-visit Terminal Boot Intro (skippable, Calm/reduced-motion aware) */}
       <BootIntro />

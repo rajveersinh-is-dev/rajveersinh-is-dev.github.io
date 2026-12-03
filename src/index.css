@@ -258,6 +258,12 @@ html.vt-theme-wipe::view-transition-new(root) {
   scroll-behavior: auto !important;
 }
 
+/* Konami Code Easter Egg Canvas Inversion */
+.konami-inverted canvas.interactive-canvas {
+  filter: invert(1) hue-rotate(180deg);
+  transition: filter 250ms ease;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

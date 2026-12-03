@@ -5,6 +5,7 @@ import { projectsData, publicationsData, contactData } from '../../data';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { scrollToElementOrId } from '../../utils/useSmoothScroll';
+import { showToast } from '../../utils/toast';
 import {
   Search,
   BookOpen,
@@ -42,6 +43,10 @@ export const CommandPalette: React.FC = () => {
     toggleVisualEffects,
     readingMode,
     toggleReadingMode,
+    calmMode,
+    toggleCalmMode,
+    theme,
+    cycleTheme,
     soundEnabled,
     toggleSound,
     toggleTerminal
@@ -181,23 +186,53 @@ export const CommandPalette: React.FC = () => {
       {
         id: 'act-toggle-audio',
         category: 'Action',
-        title: soundEnabled ? 'Mute Audio Click Feedback' : 'Enable Audio Click Feedback',
+        title: soundEnabled ? 'Toggle Sound — Mute Audio Click Feedback' : 'Toggle Sound — Enable Audio Click Feedback',
         subtitle: `Currently: ${soundEnabled ? 'Active (Subtle Synthesized Web Audio)' : 'Muted'}`,
         icon: soundEnabled ? <VolumeX className="w-4 h-4 text-academic-amber" /> : <Volume2 className="w-4 h-4 text-academic-amber" />,
         action: () => {
+          const nextSound = !soundEnabled;
           toggleSound();
           setCommandPaletteOpen(false);
+          showToast(nextSound ? 'Audio click feedback enabled' : 'Audio click feedback muted');
+        },
+      },
+      {
+        id: 'act-cycle-theme',
+        category: 'Action',
+        title: 'Cycle Theme / Toggle Theme',
+        subtitle: `Current theme: ${theme === 'paper' ? 'Archival Paper' : theme === 'amber-crt' ? 'Amber CRT' : 'Night Study'}`,
+        icon: <Sliders className="w-4 h-4 text-academic-amber" />,
+        action: () => {
+          cycleTheme();
+          setCommandPaletteOpen(false);
+          const nextLabel =
+            theme === 'night' ? 'Archival Paper' : theme === 'paper' ? 'Amber CRT' : 'Night Study';
+          showToast(`Theme switched to ${nextLabel}`);
+        },
+      },
+      {
+        id: 'act-toggle-calm-mode',
+        category: 'Action',
+        title: calmMode ? 'Toggle Calm Mode (Disable)' : 'Toggle Calm Mode (Enable)',
+        subtitle: `Currently: ${calmMode ? 'Calm Mode Active (Minimal motion & effects)' : 'Standard Fluid Motion'}`,
+        icon: <Eye className="w-4 h-4 text-academic-amber" />,
+        action: () => {
+          const nextCalm = !calmMode;
+          toggleCalmMode();
+          setCommandPaletteOpen(false);
+          showToast(nextCalm ? 'Calm mode enabled — animations & overlays paused' : 'Calm mode disabled');
         },
       },
       {
         id: 'act-download-cv',
         category: 'Dossier',
-        title: 'Download Curriculum Vitae (PDF)',
+        title: 'Download CV — Curriculum Vitae (PDF)',
         subtitle: 'Locally generated vector PDF document without remote dependencies',
         icon: <FileText className="w-4 h-4 text-academic-amber" />,
         action: () => {
           setCommandPaletteOpen(false);
           downloadPdfCv();
+          showToast('Compiled offline Curriculum Vitae (PDF)');
         },
       },
       {
@@ -267,6 +302,7 @@ export const CommandPalette: React.FC = () => {
       action: async () => {
         await copyTextToClipboard(contactData.email);
         setCopiedEmail(true);
+        showToast(`Copied ${contactData.email} to clipboard`);
         setTimeout(() => setCopiedEmail(false), 2000);
         setCommandPaletteOpen(false);
       },
@@ -276,6 +312,10 @@ export const CommandPalette: React.FC = () => {
   }, [
     visualEffectsEnabled,
     readingMode,
+    calmMode,
+    toggleCalmMode,
+    theme,
+    cycleTheme,
     soundEnabled,
     toggleSound,
     toggleTerminal,
@@ -286,15 +326,45 @@ export const CommandPalette: React.FC = () => {
   ]);
 
   const filteredItems = useMemo(() => {
-    if (!query.trim()) return commandItems;
-    const q = query.toLowerCase();
-    return commandItems.filter(
+    const q = query.trim().toLowerCase();
+    if (!q) return commandItems;
+    const matches = commandItems.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
         item.subtitle.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
     );
-  }, [query, commandItems]);
+
+    if (q.includes('sudo')) {
+      matches.unshift({
+        id: 'easter-sudo',
+        category: 'Action',
+        title: 'sudo — Request Root Mathematical Authority',
+        subtitle: 'Hidden archive directive',
+        icon: <TerminalIcon className="w-4 h-4 text-academic-seal" />,
+        action: () => {
+          setCommandPaletteOpen(false);
+          showToast('Permission denied: only Lean 4 axioms hold root authority here.');
+        },
+      });
+    }
+
+    if (q === '42' || q.includes('42')) {
+      matches.unshift({
+        id: 'easter-42',
+        category: 'Action',
+        title: '42 — Evaluate Ultimate Combinatorial Constant',
+        subtitle: 'Hidden archive directive',
+        icon: <TerminalIcon className="w-4 h-4 text-academic-amber" />,
+        action: () => {
+          setCommandPaletteOpen(false);
+          showToast('42: The answer holds; proof is left as an exercise to the reader.');
+        },
+      });
+    }
+
+    return matches;
+  }, [query, commandItems, setCommandPaletteOpen]);
 
   // Safe clamped index during render
   const safeSelectedIndex = selectedIndex >= filteredItems.length ? 0 : selectedIndex;

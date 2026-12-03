@@ -17,6 +17,9 @@ import {
   Terminal as TerminalIcon
 } from 'lucide-react';
 
+const DEFAULT_DOCUMENT_TITLE =
+  'Pardeshi Research Archive — Mathematical Research of Rajveersinh Vishal Pardeshi';
+
 const NAV_LINKS = [
   { label: 'About', href: '#about', section: '§ 1' },
   { label: 'Research', href: '#research-interests', section: '§ 2' },
@@ -110,6 +113,22 @@ export const Navbar: React.FC = () => {
       if (currentSection !== activeSectionRef.current) {
         activeSectionRef.current = currentSection;
         setActiveSection(currentSection);
+      }
+
+      if (typeof document !== 'undefined') {
+        if (scrollY < 160) {
+          if (document.title !== DEFAULT_DOCUMENT_TITLE) {
+            document.title = DEFAULT_DOCUMENT_TITLE;
+          }
+        } else {
+          const activeLabel = NAV_LINKS.find((l) => l.href.slice(1) === currentSection)?.label;
+          const nextTitle = activeLabel
+            ? `${activeLabel} — Pardeshi Research Archive`
+            : DEFAULT_DOCUMENT_TITLE;
+          if (document.title !== nextTitle) {
+            document.title = nextTitle;
+          }
+        }
       }
     };
 

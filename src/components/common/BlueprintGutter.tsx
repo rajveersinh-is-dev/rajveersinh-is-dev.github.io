@@ -112,6 +112,10 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     };
   }, [side]);
 
+  const activeLabel = ticks.find((t) => t.id === activeSectionId)?.label || 'TOP';
+  const totalSections = String(Math.max(1, ticks.length - 1)).padStart(2, '0');
+  const sectionCounter = `${activeLabel === 'TOP' ? '§ 00' : activeLabel} / ${totalSections}`;
+
   return (
     <aside
       aria-hidden="true"
@@ -120,9 +124,17 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
         side === 'left' ? 'left-1 items-start' : 'right-1 items-end'
       }`}
     >
-      {/* Top Vernier Reticle */}
-      <div className="text-[8px] opacity-40 px-0.5 whitespace-nowrap">
-        {side === 'left' ? 'RET·T' : 'T·RET'}
+      {/* Top Vernier Reticle & Active Section Counter */}
+      <div className="flex flex-col gap-0.5 px-0.5 whitespace-nowrap">
+        <div className="text-[8px] opacity-40">
+          {side === 'left' ? 'RET·T' : 'T·RET'}
+        </div>
+        <div
+          data-testid="blueprint-gutter-section-counter"
+          className="text-[7px] text-academic-amber/80 font-bold tracking-tight"
+        >
+          {sectionCounter}
+        </div>
       </div>
 
       {/* Vernier Rail Track Container */}
