@@ -2,7 +2,6 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { usePreferences } from '../../context';
 import { projectsData, publicationsData, contactData } from '../../data';
-import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { scrollToElementOrId } from '../../utils/useSmoothScroll';
 import { showToast } from '../../utils/toast';
@@ -231,7 +230,9 @@ export const CommandPalette: React.FC = () => {
         icon: <FileText className="w-4 h-4 text-academic-amber" />,
         action: () => {
           setCommandPaletteOpen(false);
-          downloadPdfCv();
+          void import('../../utils/generatePdfCv')
+            .then((m) => m.downloadPdfCv())
+            .catch(() => {});
           showToast('Compiled offline Curriculum Vitae (PDF)');
         },
       },

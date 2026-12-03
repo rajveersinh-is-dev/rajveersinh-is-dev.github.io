@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { profileData } from '../../data';
-import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { AsciiDitherCanvas } from '../visuals/AsciiDitherCanvas';
 import { HeroFocalCanvas } from '../visuals/HeroFocalCanvas';
 import { HeroTelemetryTicker } from '../common/HeroTelemetryTicker';
@@ -325,10 +324,10 @@ export const HeroSection: React.FC = () => {
                 download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
                 onClick={(e) => {
                   playClick(900);
-                  try {
-                    downloadPdfCv();
-                    e.preventDefault();
-                  } catch {}
+                  e.preventDefault();
+                  void import('../../utils/generatePdfCv')
+                    .then((m) => m.downloadPdfCv())
+                    .catch(() => {});
                 }}
                 className="px-3 py-1.5 rounded-xs border border-paper-border-strong hover:border-academic-amber text-ink-secondary hover:text-ink-primary font-mono text-xs transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
                 title="Download locally compiled Curriculum Vitae vector PDF"

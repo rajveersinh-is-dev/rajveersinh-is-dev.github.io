@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
-import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { subscribeScroll } from '../../utils/rafScheduler';
 import { MagneticButton } from '../common/MagneticButton';
 import {
@@ -375,12 +374,10 @@ export const Navbar: React.FC = () => {
                 download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
                 onClick={(e) => {
                   playClick(900);
-                  try {
-                    downloadPdfCv();
-                    e.preventDefault();
-                  } catch {
-                    // Fall back to native download of bundled PDF
-                  }
+                  e.preventDefault();
+                  void import('../../utils/generatePdfCv')
+                    .then((m) => m.downloadPdfCv())
+                    .catch(() => {});
                 }}
                 className="px-2.5 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
                 title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
@@ -463,12 +460,13 @@ export const Navbar: React.FC = () => {
             <a
               href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
               download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
-              onClick={() => {
+              onClick={(e) => {
                 playClick(900);
                 setMobileMenuOpen(false);
-                try {
-                  downloadPdfCv();
-                } catch {}
+                e.preventDefault();
+                void import('../../utils/generatePdfCv')
+                  .then((m) => m.downloadPdfCv())
+                  .catch(() => {});
               }}
               className="w-full py-2 px-3 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center justify-center space-x-2 cursor-pointer"
             >

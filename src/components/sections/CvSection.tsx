@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { profileData } from '../../data';
-import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
@@ -20,10 +19,12 @@ export const CvSection: React.FC = () => {
 
   const handleDownloadPdf = () => {
     setDownloading(true);
-    try {
-      downloadPdfCv();
-    } catch {}
-    setTimeout(() => setDownloading(false), 1200);
+    void import('../../utils/generatePdfCv')
+      .then((m) => m.downloadPdfCv())
+      .catch(() => {})
+      .finally(() => {
+        setTimeout(() => setDownloading(false), 1200);
+      });
   };
 
   const handleCopyMarkdown = async () => {
