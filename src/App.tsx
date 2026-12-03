@@ -8,6 +8,8 @@ import { CustomCursor } from './components/common/CustomCursor';
 import { BlueprintGutter } from './components/common/BlueprintGutter';
 import { DitherTransitionBand } from './components/common/DitherTransitionBand';
 import { LazyViewportSection } from './components/common/LazyViewportSection';
+import { BootIntro } from './components/common/BootIntro';
+import { SkillsMarquee } from './components/common/SkillsMarquee';
 import { useSmoothScroll } from './utils/useSmoothScroll';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
@@ -41,6 +43,9 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen bg-bg-void text-text-primary selection:bg-academic-amber/20 selection:text-academic-amber font-serif relative">
       {/* High-Performance CRT Scanline Overlay in DEC VT220 Amber Mode */}
       {theme === 'amber-crt' && <div className="crt-scanlines" aria-hidden="true" />}
+
+      {/* First-visit Terminal Boot Intro (skippable, Calm/reduced-motion aware) */}
+      <BootIntro />
 
       {/* Desktop Margin Vernier Rails */}
       <BlueprintGutter side="left" />
@@ -77,6 +82,7 @@ const AppContent: React.FC = () => {
         <AchievementsSection />
         <DitherTransitionBand inverted />
         <SkillsLandscapeSection />
+        <SkillsMarquee />
         <DitherTransitionBand />
         {/* § 7. Academic Curriculum & Scholarly Milestones (Consolidated Education + Timeline + CV) */}
         <EducationSection />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { profileData } from '../../data';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { AsciiDitherCanvas } from '../visuals/AsciiDitherCanvas';
+import { HeroFocalCanvas } from '../visuals/HeroFocalCanvas';
 import { HeroTelemetryTicker } from '../common/HeroTelemetryTicker';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { MagneticButton } from '../common/MagneticButton';
@@ -92,7 +93,7 @@ export const HeroSection: React.FC = () => {
       </div>
 
       {/* Foreground Content */}
-      <div className="relative z-10 max-w-5xl mx-auto w-full flex-1 flex flex-col justify-between py-6 pointer-events-none">
+      <div className="relative z-10 max-w-6xl mx-auto w-full flex-1 flex flex-col justify-between py-6 pointer-events-none">
         {/* TOP-LEFT MONOSPACE STRIP & EDITORIAL TELEMETRY TICKER */}
         <div
           className={`pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
@@ -116,9 +117,9 @@ export const HeroSection: React.FC = () => {
           </div>
         </div>
 
-        {/* CENTER TYPOGRAPHIC ANCHOR */}
+        {/* CENTER TYPOGRAPHIC ANCHOR + HERO FOCAL VISUAL */}
         <div
-          className={`my-auto py-8 sm:py-12 space-y-4 relative ${
+          className={`my-auto py-8 sm:py-12 relative ${
             prefersReducedMotion ? '' : 'animate-fade-in'
           }`}
           style={prefersReducedMotion ? undefined : { animationDelay: '150ms' }}
@@ -135,15 +136,17 @@ export const HeroSection: React.FC = () => {
             <div>SSA[L₁: φ(v₀, v₁)] ⇓ codegen</div>
           </div>
 
-          <div className="space-y-1 pointer-events-auto select-none">
-            <h1
-              aria-label="Rajveersinh Vishal Pardeshi"
-              className="font-serif tracking-tight text-ink-primary"
-            >
-              <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
-              <div aria-hidden="true">
-                <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-2 pb-1">
-                  <span className="block text-[clamp(1.85rem,7.8vw,6.5rem)] whitespace-nowrap font-black leading-none tracking-tight">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="space-y-1 pointer-events-auto select-none">
+                <h1
+                  aria-label="Rajveersinh Vishal Pardeshi"
+                  className="font-serif tracking-tight text-ink-primary"
+                >
+                  <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
+                  <div aria-hidden="true">
+                    <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-2 pb-1">
+                      <span className="block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight">
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
                       const isOrange = orangeLetters.has(id);
@@ -256,13 +259,20 @@ export const HeroSection: React.FC = () => {
             </MaskedReveal>
           </div>
 
-          {/* Lower Human Voice Introduction (max-width 480px) */}
-          <div className="pt-4 max-w-[500px]">
-            <MaskedReveal delayMs={400}>
-              <p className="font-serif text-sm sm:text-base text-ink-secondary leading-relaxed">
-                I study mathematical structures from first principles, algorithm engineering, mechanized proof verification, and combinatorial systems. Currently developing treatises on persistent homology on temporal hypergraphs, Lagrangian dual relaxation for constrained routing, and verified SSA supercompilation. Driven by <em>"{profileData.targetImpression}"</em>
-              </p>
-            </MaskedReveal>
+              {/* Lower Human Voice Introduction (max-width 480px) */}
+              <div className="pt-4 max-w-[500px]">
+                <MaskedReveal delayMs={400}>
+                  <p className="font-serif text-sm sm:text-base text-ink-secondary leading-relaxed">
+                    I study mathematical structures from first principles, algorithm engineering, mechanized proof verification, and combinatorial systems. Currently developing treatises on persistent homology on temporal hypergraphs, Lagrangian dual relaxation for constrained routing, and verified SSA supercompilation. Driven by <em>"{profileData.targetImpression}"</em>
+                  </p>
+                </MaskedReveal>
+              </div>
+            </div>
+
+            {/* Right-side (Desktop) / Below (Mobile) Bayer-Dithered Hero Focal Visual */}
+            <div className="lg:col-span-4 flex justify-center lg:justify-end pointer-events-auto">
+              <HeroFocalCanvas />
+            </div>
           </div>
         </div>
 

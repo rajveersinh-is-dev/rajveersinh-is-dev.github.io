@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback, lazy } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { projectsData } from '../../data';
 import type { ProjectEntry } from '../../types/content';
 import { ProjectVisualDemo } from '../visuals/ProjectVisualDemo';
+import { ProjectCardPreview } from '../visuals/ProjectHoverPreview';
 import { NumLangLoweringWalkthrough } from '../visuals/NumLangLoweringWalkthrough';
 import { LazyViewportPanel } from '../common/LazyViewportSection';
+import { scheduleOnce } from '../../utils/rafScheduler';
 
 const LazyNumLangReplEvaluator = lazy(() =>
   import('../visuals/NumLangReplEvaluator').then((m) => ({
@@ -40,9 +42,71 @@ export const ProjectsSection: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<ProjectEntry | null>(null);
   const [modalTab, setModalTab] = useState<'overview' | 'walkthrough'>('overview');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
   const [sheetTranslateY, setSheetTranslateY] = useState(0);
   const [sectionRef, isVisible] = useIntersectionObserver<HTMLElement>();
   const { playClick, calmMode } = usePreferences();
+
+  const cardNodeMapRef = useRef<Map<string, HTMLElement>>(new Map());
+  const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
+  const shouldFlipRef = useRef(false);
+
+  const registerCardRef = useCallback((id: string) => (el: HTMLElement | null) => {
+    if (el) {
+      cardNodeMapRef.current.set(id, el);
+    } else {
+      cardNodeMapRef.current.delete(id);
+    }
+  }, []);
+
+  const handleFilterChange = (cat: string) => {
+    playClick(800);
+    if (!calmMode && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const snapshot = new Map<string, DOMRect>();
+      cardNodeMapRef.current.forEach((node, id) => {
+        snapshot.set(id, node.getBoundingClientRect());
+      });
+      prevRectsRef.current = snapshot;
+      shouldFlipRef.current = true;
+    }
+    setActiveCategory(cat);
+  };
+
+  // FLIP animation when project filter category changes
+  useLayoutEffect(() => {
+    if (!shouldFlipRef.current || calmMode) {
+      shouldFlipRef.current = false;
+      return;
+    }
+    shouldFlipRef.current = false;
+
+    const prevRects = prevRectsRef.current;
+    const animatedNodes: HTMLElement[] = [];
+
+    cardNodeMapRef.current.forEach((node, id) => {
+      const prev = prevRects.get(id);
+      if (!prev) return;
+      const next = node.getBoundingClientRect();
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        node.style.transition = 'none';
+        node.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        animatedNodes.push(node);
+      }
+    });
+
+    if (animatedNodes.length === 0) return;
+
+    const cancel = scheduleOnce(() => {
+      animatedNodes.forEach((node) => {
+        node.style.transition = 'transform 420ms cubic-bezier(0.16, 1, 0.3, 1)';
+        node.style.transform = 'translate3d(0, 0, 0)';
+      });
+    });
+
+    return cancel;
+  }, [activeCategory, calmMode]);
 
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
@@ -253,10 +317,7 @@ export const ProjectsSection: React.FC = () => {
             {categories.map((cat) => (
               <button
                 key={cat}
-                onClick={() => {
-                  playClick(800);
-                  setActiveCategory(cat);
-                }}
+                onClick={() => handleFilterChange(cat)}
                 className={`px-3 py-1.5 text-xs font-mono rounded transition-colors cursor-pointer flex items-center space-x-1.5 ${
                   activeCategory === cat
                     ? 'bg-academic-amber text-paper-bg-base font-bold shadow-xs'
@@ -447,7 +508,8 @@ export const ProjectsSection: React.FC = () => {
           {/* Secondary Featured Projects in Asymmetric Bento Grid Beneath NumLang */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             {otherFeatured.map((project, idx) => (
-              <MaskedReveal key={project.id} stagger={idx} staggerStepMs={70} className="col-span-1 flex">
+              <div key={project.id} ref={registerCardRef(project.id)} className="col-span-1 flex">
+              <MaskedReveal stagger={idx} staggerStepMs={70} className="w-full flex">
               <TiltCard
                 id={`project-${project.id}`}
                 maxTilt={6}
@@ -455,6 +517,8 @@ export const ProjectsSection: React.FC = () => {
                 role="button"
                 tabIndex={0}
                 aria-label={`View specifications for ${project.name}`}
+                onMouseEnter={() => setHoveredProjectId(project.id)}
+                onMouseLeave={() => setHoveredProjectId((curr) => (curr === project.id ? null : curr))}
                 onClick={(e) => handleOpenProject(project, 'overview', e.currentTarget)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -571,6 +635,7 @@ export const ProjectsSection: React.FC = () => {
                         </span>
                       ))}
                     </div>
+                    <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
                   </div>
 
                   <div className="px-4 sm:px-5 py-3 border-t border-paper-border-subtle bg-paper-bg-base flex items-center justify-between">
@@ -592,6 +657,7 @@ export const ProjectsSection: React.FC = () => {
                 </AsciiFrame>
               </TiltCard>
               </MaskedReveal>
+              </div>
             ))}
           </div>
         </div>
@@ -605,13 +671,16 @@ export const ProjectsSection: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {additionalProjects.map((project, idx) => (
-              <MaskedReveal key={project.id} stagger={idx} staggerStepMs={60} className="flex">
+              <div key={project.id} ref={registerCardRef(project.id)} className="flex">
+              <MaskedReveal stagger={idx} staggerStepMs={60} className="w-full flex">
               <TiltCard
                 id={`project-${project.id}`}
                 maxTilt={4}
                 role="button"
                 tabIndex={0}
                 aria-label={`View specifications for ${project.name}`}
+                onMouseEnter={() => setHoveredProjectId(project.id)}
+                onMouseLeave={() => setHoveredProjectId((curr) => (curr === project.id ? null : curr))}
                 onClick={(e) => handleOpenProject(project, 'overview', e.currentTarget)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -667,6 +736,7 @@ export const ProjectsSection: React.FC = () => {
                 <p className="text-xs text-ink-secondary font-serif leading-relaxed">
                   {project.conciseDescription}
                 </p>
+                <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
 
                 <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle">
                   <div className="flex flex-wrap gap-1">
@@ -693,6 +763,7 @@ export const ProjectsSection: React.FC = () => {
                 </div>
               </TiltCard>
               </MaskedReveal>
+              </div>
             ))}
           </div>
         </div>

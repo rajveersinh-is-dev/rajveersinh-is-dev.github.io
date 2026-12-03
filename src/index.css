@@ -154,6 +154,20 @@
   animation: panelSlideDown 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  animation: marqueeScroll 38s linear infinite;
+  will-change: transform;
+}
+
 /* View Transitions API styling */
 html.vt-theme-wipe::view-transition-old(root),
 html.vt-theme-wipe::view-transition-new(root) {

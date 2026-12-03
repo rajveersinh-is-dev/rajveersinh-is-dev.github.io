@@ -3,6 +3,7 @@ import { achievementsData } from '../../data';
 import { ExternalLink, AlertCircle } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
+import { AnimatedCounter } from '../common/AnimatedCounter';
 
 export const AchievementsSection: React.FC = () => {
   const [sectionRef, isVisible] = useIntersectionObserver<HTMLElement>();
@@ -69,6 +70,23 @@ export const AchievementsSection: React.FC = () => {
                   <h3 className="font-serif text-lg sm:text-xl font-bold text-ink-primary">
                     {item.title}
                   </h3>
+                  {item.id === 'kaggle-squares-in-squares' && (
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      <span className="px-2 py-0.5 rounded border border-academic-amber/40 bg-academic-amber/10 text-academic-amber font-bold">
+                        Rank #<AnimatedCounter target={7} />
+                      </span>
+                      <span className="px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-subtle text-ink-muted">
+                        <AnimatedCounter target={13000} prefix="~" /> entries
+                      </span>
+                    </div>
+                  )}
+                  {item.id === 'sof-imo-medals' && (
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      <span className="px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-subtle text-ink-secondary font-semibold">
+                        Classes <AnimatedCounter target={6} />–<AnimatedCounter target={8} />
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Primary Description */}
