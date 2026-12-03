@@ -4,6 +4,7 @@ import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { AsciiDitherCanvas } from '../visuals/AsciiDitherCanvas';
 import { HeroTelemetryTicker } from '../common/HeroTelemetryTicker';
 import { MaskedReveal } from '../common/MaskedReveal';
+import { MagneticButton } from '../common/MagneticButton';
 import { NewtonAppleFBD } from '../common/NewtonAppleFBD';
 import { usePreferences } from '../../context';
 import { FileDown, ArrowDown } from 'lucide-react';
@@ -81,7 +82,7 @@ export const HeroSection: React.FC = () => {
       className="relative min-h-screen flex flex-col justify-between pt-24 sm:pt-28 pb-12 px-4 sm:px-6 lg:px-12 overflow-hidden bg-paper-bg-base"
     >
       {/* ASCII Dither Canvas Backdrop with Fluid Trails */}
-      <div className="absolute inset-0 z-0 pointer-events-auto">
+      <div className="scroll-parallax-hero absolute inset-0 z-0 pointer-events-auto">
         <AsciiDitherCanvas
           mode="hidden-structures"
           density="normal"
@@ -274,50 +275,58 @@ export const HeroSection: React.FC = () => {
         >
           {/* Research links — plain text with arrow morph */}
           <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm font-mono text-ink-primary">
-            <a
-              href="#research-interests"
-              onClick={() => playClick(800)}
-              className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
-            >
-              <span>View Research</span>
-              <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
-            </a>
-            <a
-              href="#projects"
-              onClick={() => playClick(820)}
-              className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
-            >
-              <span>Projects</span>
-              <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
-            </a>
-            <a
-              href="#preprints"
-              onClick={() => playClick(840)}
-              className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
-            >
-              <span>Preprints</span>
-              <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
-            </a>
+            <MagneticButton>
+              <a
+                href="#research-interests"
+                onClick={() => playClick(800)}
+                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
+              >
+                <span>View Research</span>
+                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
+              </a>
+            </MagneticButton>
+            <MagneticButton>
+              <a
+                href="#projects"
+                onClick={() => playClick(820)}
+                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
+              >
+                <span>Projects</span>
+                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
+              </a>
+            </MagneticButton>
+            <MagneticButton>
+              <a
+                href="#preprints"
+                onClick={() => playClick(840)}
+                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
+              >
+                <span>Preprints</span>
+                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
+              </a>
+            </MagneticButton>
           </div>
 
           {/* Bottom-right CV download — ghost/outline only, small */}
           <div className="flex items-center space-x-4">
-            <a
-              href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
-              download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
-              onClick={(e) => {
-                playClick(900);
-                try {
-                  downloadPdfCv();
-                  e.preventDefault();
-                } catch {}
-              }}
-              className="px-3 py-1.5 rounded-xs border border-paper-border-strong hover:border-academic-amber text-ink-secondary hover:text-ink-primary font-mono text-xs transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
-              title="Download locally compiled Curriculum Vitae vector PDF"
-            >
-              <FileDown className="w-3.5 h-3.5 text-ink-muted" />
-              <span>Download CV (PDF)</span>
-            </a>
+            <MagneticButton>
+              <a
+                href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
+                download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
+                onClick={(e) => {
+                  playClick(900);
+                  try {
+                    downloadPdfCv();
+                    e.preventDefault();
+                  } catch {}
+                }}
+                className="px-3 py-1.5 rounded-xs border border-paper-border-strong hover:border-academic-amber text-ink-secondary hover:text-ink-primary font-mono text-xs transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
+                title="Download locally compiled Curriculum Vitae vector PDF"
+              >
+                <FileDown className="w-3.5 h-3.5 text-ink-muted" />
+                <span>Download CV (PDF)</span>
+              </a>
+            </MagneticButton>
 
             {/* Subtle scroll link to § 1 */}
             <a

@@ -27,7 +27,7 @@ export const DitherTransitionBand: React.FC<{ className?: string; inverted?: boo
 
   return (
     <div
-      className={`w-full h-7 overflow-hidden pointer-events-none select-none relative z-10 ${className}`}
+      className={`scroll-dither-band w-full h-7 overflow-hidden pointer-events-none select-none relative z-10 ${className}`}
       aria-hidden="true"
     >
       <svg

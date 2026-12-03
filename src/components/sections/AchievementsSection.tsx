@@ -29,11 +29,11 @@ export const AchievementsSection: React.FC = () => {
           <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
             § 5
           </div>
-          <MaskedReveal>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+          <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <MaskedReveal as="span" wordByWord>
               § 5. Verified Academic Milestones &amp; Honors
-            </h2>
-          </MaskedReveal>
+            </MaskedReveal>
+          </h2>
           <MaskedReveal delayMs={150}>
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">
               Honors &amp; Achievements — Recorded Academic Distinctions &amp; Verified Competitive Standings
@@ -46,11 +46,11 @@ export const AchievementsSection: React.FC = () => {
 
         {/* Horizontal Table-Like Typographic Layout */}
         <div className="divide-y divide-paper-border-subtle border-t border-b border-paper-border-subtle">
-          {achievementsData.map((item) => (
-            <div
-              key={item.id}
-              className="py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start"
-            >
+          {achievementsData.map((item, idx) => (
+            <MaskedReveal key={item.id} stagger={idx} staggerStepMs={85}>
+              <div
+                className="py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start"
+              >
               {/* Organization Name Column */}
               <div className="md:col-span-3 space-y-1">
                 <span className="text-xs font-mono uppercase tracking-widest text-ink-muted font-bold block">
@@ -105,7 +105,8 @@ export const AchievementsSection: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div>
+              </div>
+            </MaskedReveal>
           ))}
         </div>
       </div>

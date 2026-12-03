@@ -1,14 +1,43 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { PreferencesContext, type ThemeMode } from './preferences-context';
+import {
+  PreferencesContext,
+  type ThemeMode,
+  type TransitionOrigin,
+} from './preferences-context';
 import { audioService } from '../utils/audioFeedback';
+import { runThemeViewTransition } from '../utils/viewTransitions';
+
+function syncThemeClassesToRoot(theme: ThemeMode): void {
+  const root = document.documentElement;
+  if (theme === 'paper') {
+    root.classList.add('reading-mode');
+    root.classList.remove('dark', 'amber-crt');
+  } else if (theme === 'amber-crt') {
+    root.classList.add('amber-crt', 'dark');
+    root.classList.remove('reading-mode');
+  } else {
+    root.classList.add('dark');
+    root.classList.remove('reading-mode', 'amber-crt');
+  }
+}
+
+function resolveOrigin(origin?: TransitionOrigin): { x: number; y: number } | undefined {
+  if (!origin) return undefined;
+  const x = origin.x ?? origin.clientX;
+  const y = origin.y ?? origin.clientY;
+  if (typeof x === 'number' && typeof y === 'number') {
+    return { x, y };
+  }
+  return undefined;
+}
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     try {
       const storedTheme = localStorage.getItem('rvp_theme');
       if (storedTheme === 'amber-crt') return 'amber-crt';
-      if (storedTheme === 'light') return 'paper';
-      if (storedTheme === 'dark') return 'night';
+      if (storedTheme === 'light' || storedTheme === 'paper') return 'paper';
+      if (storedTheme === 'dark' || storedTheme === 'night') return 'night';
       const storedReading = localStorage.getItem('rvp_reading_mode');
       if (storedReading !== null && JSON.parse(storedReading) === true) return 'paper';
       return 'night';
@@ -32,9 +61,22 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
       if (storedTheme === 'amber-crt') return false;
       const stored = localStorage.getItem('rvp_reading_mode');
       if (stored !== null) return JSON.parse(stored);
-      if (storedTheme === 'light') return true;
-      if (storedTheme === 'dark') return false;
-      return false; // Default: Night Study (false = dark mode)
+      if (storedTheme === 'light' || storedTheme === 'paper') return true;
+      if (storedTheme === 'dark' || storedTheme === 'night') return false;
+      return false;
+    } catch {
+      return false;
+    }
+  });
+
+  const [calmMode, setCalmModeState] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem('rvp_calm_mode');
+      if (stored !== null) return JSON.parse(stored);
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+      return false;
     } catch {
       return false;
     }
@@ -43,7 +85,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem('rvp_audio_feedback');
-      return stored !== null ? JSON.parse(stored) : true; // Default sound enabled
+      return stored !== null ? JSON.parse(stored) : true;
     } catch {
       return true;
     }
@@ -55,6 +97,31 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   // Sync audio service mute state
   useEffect(() => {
     audioService.setMuted(!soundEnabled);
+  }, [soundEnabled]);
+
+  // Sync calm-mode class on <html>
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('calm-mode', calmMode);
+    }
+  }, [calmMode]);
+
+  const setCalmMode = useCallback((val: boolean) => {
+    setCalmModeState(val);
+    try {
+      localStorage.setItem('rvp_calm_mode', JSON.stringify(val));
+    } catch {}
+  }, []);
+
+  const toggleCalmMode = useCallback(() => {
+    setCalmModeState((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('rvp_calm_mode', JSON.stringify(next));
+      } catch {}
+      if (soundEnabled) audioService.playToggle(!next);
+      return next;
+    });
   }, [soundEnabled]);
 
   const setVisualEffectsEnabled = (val: boolean) => {
@@ -69,10 +136,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (soundEnabled) audioService.playToggle(!visualEffectsEnabled);
   };
 
-  const applyTheme = useCallback((newTheme: ThemeMode) => {
-    setThemeState(newTheme);
+  const persistTheme = useCallback((newTheme: ThemeMode) => {
     const isPaper = newTheme === 'paper';
+    setThemeState(newTheme);
     setReadingModeState(isPaper);
+    syncThemeClassesToRoot(newTheme);
     try {
       localStorage.setItem('rvp_reading_mode', JSON.stringify(isPaper));
       if (newTheme === 'amber-crt') {
@@ -85,42 +153,34 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch {}
   }, []);
 
-  const setTheme = useCallback((newTheme: ThemeMode) => {
-    applyTheme(newTheme);
-  }, [applyTheme]);
+  const setTheme = useCallback(
+    (newTheme: ThemeMode, origin?: TransitionOrigin) => {
+      runThemeViewTransition(() => persistTheme(newTheme), resolveOrigin(origin), calmMode);
+    },
+    [persistTheme, calmMode]
+  );
 
-  const cycleTheme = useCallback(() => {
-    setThemeState((current) => {
+  const cycleTheme = useCallback(
+    (origin?: TransitionOrigin) => {
       let next: ThemeMode = 'night';
-      if (current === 'night') next = 'paper';
-      else if (current === 'paper') next = 'amber-crt';
+      if (theme === 'night') next = 'paper';
+      else if (theme === 'paper') next = 'amber-crt';
       else next = 'night';
 
-      const isPaper = next === 'paper';
-      setReadingModeState(isPaper);
-      try {
-        localStorage.setItem('rvp_reading_mode', JSON.stringify(isPaper));
-        if (next === 'amber-crt') {
-          localStorage.setItem('rvp_theme', 'amber-crt');
-        } else if (next === 'paper') {
-          localStorage.setItem('rvp_theme', 'light');
-        } else {
-          localStorage.setItem('rvp_theme', 'dark');
-        }
-      } catch {}
-      return next;
-    });
-    if (soundEnabled) audioService.playClick(1020);
-  }, [soundEnabled]);
+      runThemeViewTransition(() => persistTheme(next), resolveOrigin(origin), calmMode);
+      if (soundEnabled) audioService.playClick(1020);
+    },
+    [theme, persistTheme, calmMode, soundEnabled]
+  );
 
   const setReadingMode = (val: boolean) => {
     const nextTheme: ThemeMode = val ? 'paper' : 'night';
-    applyTheme(nextTheme);
+    setTheme(nextTheme);
   };
 
   const toggleReadingMode = () => {
     const nextTheme: ThemeMode = theme === 'paper' ? 'night' : 'paper';
-    applyTheme(nextTheme);
+    setTheme(nextTheme);
     if (soundEnabled) audioService.playToggle(nextTheme === 'paper');
   };
 
@@ -168,7 +228,6 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         activeEl instanceof HTMLTextAreaElement ||
         (activeEl instanceof HTMLElement && activeEl.isContentEditable);
 
-      // Backtick (`) or Ctrl+\ for Terminal REPL (when not typing in an input field)
       if ((e.key === '`' && !isInput && !e.ctrlKey && !e.metaKey && !e.altKey) ||
           ((e.ctrlKey || e.metaKey) && e.key === '\\')) {
         e.preventDefault();
@@ -177,7 +236,6 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         return;
       }
 
-      // Ctrl+K / Cmd+K for Command Palette
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (soundEnabled) audioService.playClick(780);
@@ -185,7 +243,6 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         return;
       }
 
-      // Escape to close open overlays
       if (e.key === 'Escape') {
         if (terminalOpen) {
           setTerminalOpen(false);
@@ -201,17 +258,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   // Sync theme and reading mode classes to html document
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'paper') {
-      root.classList.add('reading-mode');
-      root.classList.remove('dark', 'amber-crt');
-    } else if (theme === 'amber-crt') {
-      root.classList.add('amber-crt', 'dark');
-      root.classList.remove('reading-mode');
-    } else {
-      root.classList.add('dark');
-      root.classList.remove('reading-mode', 'amber-crt');
-    }
+    syncThemeClassesToRoot(theme);
   }, [theme]);
 
   return (
@@ -226,6 +273,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         readingMode,
         setReadingMode,
         toggleReadingMode,
+        calmMode,
+        setCalmMode,
+        toggleCalmMode,
         commandPaletteOpen,
         setCommandPaletteOpen,
         toggleCommandPalette,

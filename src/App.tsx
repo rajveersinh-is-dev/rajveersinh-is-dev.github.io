@@ -8,6 +8,7 @@ import { CustomCursor } from './components/common/CustomCursor';
 import { BlueprintGutter } from './components/common/BlueprintGutter';
 import { DitherTransitionBand } from './components/common/DitherTransitionBand';
 import { LazyViewportSection } from './components/common/LazyViewportSection';
+import { useSmoothScroll } from './utils/useSmoothScroll';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { ResearchInterestsSection } from './components/sections/ResearchInterestsSection';
@@ -34,6 +35,7 @@ const LazyPlaygroundSection = lazy(() =>
 
 const AppContent: React.FC = () => {
   const { theme, terminalOpen } = usePreferences();
+  useSmoothScroll();
 
   return (
     <div className="min-h-screen bg-bg-void text-text-primary selection:bg-academic-amber/20 selection:text-academic-amber font-serif relative">

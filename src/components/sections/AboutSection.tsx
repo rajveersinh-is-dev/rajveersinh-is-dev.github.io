@@ -29,11 +29,11 @@ export const AboutSection: React.FC = () => {
           <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
             § 1
           </div>
-          <MaskedReveal>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+          <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <MaskedReveal as="span" wordByWord>
               § 1. Foundational Profile &amp; Research Philosophy
-            </h2>
-          </MaskedReveal>
+            </MaskedReveal>
+          </h2>
           <MaskedReveal delayMs={150}>
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">
               About &amp; Research Philosophy — An Intellectual Manifesto &amp; Foundations

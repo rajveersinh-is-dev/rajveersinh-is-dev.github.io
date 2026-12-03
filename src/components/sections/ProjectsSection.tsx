@@ -19,6 +19,7 @@ import { AsciiDecodeText } from '../common/AsciiDecodeText';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { usePreferences } from '../../context';
+import { runMorphViewTransition } from '../../utils/viewTransitions';
 import {
   Layers,
   ChevronRight,
@@ -41,7 +42,7 @@ export const ProjectsSection: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [sheetTranslateY, setSheetTranslateY] = useState(0);
   const [sectionRef, isVisible] = useIntersectionObserver<HTMLElement>();
-  const { playClick } = usePreferences();
+  const { playClick, calmMode } = usePreferences();
 
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
@@ -120,11 +121,23 @@ export const ProjectsSection: React.FC = () => {
     }
   }, [playClick]);
 
-  const handleOpenProject = (project: ProjectEntry, initialTab: 'overview' | 'walkthrough' = 'overview') => {
+  const handleOpenProject = (
+    project: ProjectEntry,
+    initialTab: 'overview' | 'walkthrough' = 'overview',
+    sourceEl?: HTMLElement | null
+  ) => {
     playClick(620);
     lastActiveElementRef.current = document.activeElement as HTMLElement;
-    setSelectedProject(project);
-    setModalTab(initialTab);
+    const triggerEl = sourceEl ?? document.getElementById(`project-${project.id}`);
+    runMorphViewTransition(
+      () => {
+        setSelectedProject(project);
+        setModalTab(initialTab);
+      },
+      triggerEl,
+      'archival-card-morph',
+      calmMode
+    );
     try {
       window.history.replaceState(null, '', `#project-${project.id}`);
     } catch {}
@@ -223,11 +236,11 @@ export const ProjectsSection: React.FC = () => {
             <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
               § 3
             </div>
-            <MaskedReveal>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+              <MaskedReveal as="span" wordByWord>
                 § 3. Computational Treatises &amp; Verified Algorithms
-              </h2>
-            </MaskedReveal>
+              </MaskedReveal>
+            </h2>
             <MaskedReveal delayMs={150}>
               <p className="font-serif italic text-ink-muted text-sm sm:text-base">
                 Projects &amp; Research Repositories — Mechanized Compilers, Algorithmic Lattices, and Discrete Physical Simulations
@@ -433,23 +446,23 @@ export const ProjectsSection: React.FC = () => {
 
           {/* Secondary Featured Projects in Asymmetric Bento Grid Beneath NumLang */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-            {otherFeatured.map((project) => (
+            {otherFeatured.map((project, idx) => (
+              <MaskedReveal key={project.id} stagger={idx} staggerStepMs={70} className="col-span-1 flex">
               <TiltCard
-                key={project.id}
                 id={`project-${project.id}`}
                 maxTilt={6}
                 spotlightColor="rgba(245, 158, 11, 0.12)"
                 role="button"
                 tabIndex={0}
                 aria-label={`View specifications for ${project.name}`}
-                onClick={() => handleOpenProject(project)}
+                onClick={(e) => handleOpenProject(project, 'overview', e.currentTarget)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleOpenProject(project);
+                    handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="col-span-1 rounded bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-sm cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="w-full rounded bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-sm cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
                 <AsciiFrame
                   titleLeft={`ID: ${project.id.toUpperCase()}`}
@@ -578,6 +591,7 @@ export const ProjectsSection: React.FC = () => {
                   </div>
                 </AsciiFrame>
               </TiltCard>
+              </MaskedReveal>
             ))}
           </div>
         </div>
@@ -591,21 +605,21 @@ export const ProjectsSection: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {additionalProjects.map((project, idx) => (
+              <MaskedReveal key={project.id} stagger={idx} staggerStepMs={60} className="flex">
               <TiltCard
-                key={project.id}
                 id={`project-${project.id}`}
                 maxTilt={4}
                 role="button"
                 tabIndex={0}
                 aria-label={`View specifications for ${project.name}`}
-                onClick={() => handleOpenProject(project)}
+                onClick={(e) => handleOpenProject(project, 'overview', e.currentTarget)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleOpenProject(project);
+                    handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="w-full p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -678,6 +692,7 @@ export const ProjectsSection: React.FC = () => {
                   </button>
                 </div>
               </TiltCard>
+              </MaskedReveal>
             ))}
           </div>
         </div>
@@ -694,8 +709,13 @@ export const ProjectsSection: React.FC = () => {
                   onClick={handleCloseModal}
                 >
                   <div
-                    style={sheetTranslateY > 0 ? { transform: `translateY(${sheetTranslateY}px)`, transition: 'none' } : undefined}
-                    className="w-full max-w-4xl sm:max-w-5xl lg:max-w-6xl my-auto max-h-[85dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden bg-paper-bg-subtle border-t-2 sm:border-2 border-paper-border-strong rounded-t-xl sm:rounded shadow-2xl transition-transform"
+                    style={{
+                      viewTransitionName: 'archival-card-morph',
+                      ...(sheetTranslateY > 0
+                        ? { transform: `translateY(${sheetTranslateY}px)`, transition: 'none' }
+                        : {}),
+                    }}
+                    className="w-full max-w-4xl sm:max-w-5xl lg:max-w-6xl my-auto max-h-[85dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden bg-paper-bg-subtle border-t-2 sm:border-2 border-paper-border-strong rounded-t-xl sm:rounded shadow-2xl transition-transform animate-modal-reveal"
                     onClick={(e) => e.stopPropagation()}
                     onTouchStart={handleTouchStart}
                     onTouchMove={handleTouchMove}

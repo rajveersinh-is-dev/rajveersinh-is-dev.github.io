@@ -4,6 +4,7 @@ import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
+import { MagneticButton } from '../common/MagneticButton';
 import {
   FileDown,
   FileCode,
@@ -112,14 +113,16 @@ export const CvSection: React.FC = () => {
 
             {/* Action Buttons — Classical Oxford Style */}
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 flex-shrink-0 w-full sm:w-auto">
-              <button
-                onClick={handleDownloadPdf}
-                disabled={downloading}
-                className="px-6 py-3.5 rounded border border-paper-border-strong bg-academic-amber hover:opacity-90 text-paper-bg-base font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-all shadow-xs cursor-pointer"
-              >
-                <FileDown className="w-4 h-4" />
-                <span>{downloading ? 'Compiling PDF...' : 'Download Official CV (PDF)'}</span>
-              </button>
+              <MagneticButton className="w-full sm:w-auto">
+                <button
+                  onClick={handleDownloadPdf}
+                  disabled={downloading}
+                  className="w-full px-6 py-3.5 rounded border border-paper-border-strong bg-academic-amber hover:opacity-90 text-paper-bg-base font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-all shadow-xs cursor-pointer"
+                >
+                  <FileDown className="w-4 h-4" />
+                  <span>{downloading ? 'Compiling PDF...' : 'Download Official CV (PDF)'}</span>
+                </button>
+              </MagneticButton>
 
               <a
                 href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"

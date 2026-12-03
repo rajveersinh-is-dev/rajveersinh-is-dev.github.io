@@ -2,16 +2,26 @@ import { createContext } from 'react';
 
 export type ThemeMode = 'night' | 'paper' | 'amber-crt';
 
+export interface TransitionOrigin {
+  x?: number;
+  y?: number;
+  clientX?: number;
+  clientY?: number;
+}
+
 export interface PreferencesContextType {
   theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
-  cycleTheme: () => void;
+  setTheme: (theme: ThemeMode, origin?: TransitionOrigin) => void;
+  cycleTheme: (origin?: TransitionOrigin) => void;
   visualEffectsEnabled: boolean;
   setVisualEffectsEnabled: (enabled: boolean) => void;
   toggleVisualEffects: () => void;
   readingMode: boolean;
   setReadingMode: (enabled: boolean) => void;
   toggleReadingMode: () => void;
+  calmMode: boolean;
+  setCalmMode: (enabled: boolean) => void;
+  toggleCalmMode: () => void;
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: (open: boolean) => void;
   toggleCommandPalette: () => void;

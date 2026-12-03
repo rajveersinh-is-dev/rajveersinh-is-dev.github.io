@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { subscribeFrame } from '../../utils/rafScheduler';
+import { usePreferences } from '../../context';
 
 export const CustomCursor: React.FC = () => {
+  const { calmMode } = usePreferences();
+
   const [enabled, setEnabled] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     const isCoarse = window.matchMedia('(pointer: coarse)').matches;
@@ -23,6 +26,8 @@ export const CustomCursor: React.FC = () => {
   const pos = useRef({
     x: -100,
     y: -100,
+    vx: 0,
+    vy: 0,
     targetX: -100,
     targetY: -100,
   });
@@ -34,14 +39,15 @@ export const CustomCursor: React.FC = () => {
     const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const updateEnabled = () => {
-      const active = !coarseMedia.matches && !motionMedia.matches;
+      const active = !coarseMedia.matches && !motionMedia.matches && !calmMode;
       setEnabled(active);
     };
 
+    updateEnabled();
     coarseMedia.addEventListener('change', updateEnabled);
     motionMedia.addEventListener('change', updateEnabled);
 
-    if (coarseMedia.matches || motionMedia.matches) {
+    if (coarseMedia.matches || motionMedia.matches || calmMode) {
       return () => {
         coarseMedia.removeEventListener('change', updateEnabled);
         motionMedia.removeEventListener('change', updateEnabled);
@@ -51,9 +57,13 @@ export const CustomCursor: React.FC = () => {
     let lastTarget: HTMLElement | null = null;
     let cachedRect: DOMRect | null = null;
 
+    // Critically-damped spring cursor follow via shared rAF scheduler
+    const stiffness = 380;
+    const damping = 38; // 2 * sqrt(380) ≈ 38.98
+
     const frameHandle = subscribeFrame(
       'custom-cursor',
-      () => {
+      (dtMs) => {
         if (isOverCanvasRef.current) {
           if (cursorRef.current) {
             cursorRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
@@ -61,27 +71,37 @@ export const CustomCursor: React.FC = () => {
           return false;
         }
 
-        const targetX = pos.current.targetX + magneticOffset.current.x;
-        const targetY = pos.current.targetY + magneticOffset.current.y;
-        const dx = targetX - pos.current.x;
-        const dy = targetY - pos.current.y;
+        const dt = Math.min(0.032, Math.max(0.004, dtMs / 1000));
+        const p = pos.current;
+        const targetX = p.targetX + magneticOffset.current.x;
+        const targetY = p.targetY + magneticOffset.current.y;
 
-        let settled = false;
-        if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
-          pos.current.x = targetX;
-          pos.current.y = targetY;
-          settled = true;
-        } else {
-          pos.current.x += dx * 0.28;
-          pos.current.y += dy * 0.28;
+        const ax = (targetX - p.x) * stiffness - p.vx * damping;
+        const ay = (targetY - p.y) * stiffness - p.vy * damping;
+        p.vx += ax * dt;
+        p.vy += ay * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const settled =
+          Math.abs(targetX - p.x) < 0.15 &&
+          Math.abs(targetY - p.y) < 0.15 &&
+          Math.abs(p.vx) < 0.5 &&
+          Math.abs(p.vy) < 0.5;
+
+        if (settled) {
+          p.x = targetX;
+          p.y = targetY;
+          p.vx = 0;
+          p.vy = 0;
         }
 
         if (cursorRef.current) {
-          cursorRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0)`;
+          cursorRef.current.style.transform = `translate3d(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px, 0)`;
         }
 
         if (dotRef.current) {
-          dotRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+          dotRef.current.style.transform = `translate3d(${p.targetX}px, ${p.targetY}px, 0)`;
         }
 
         return !settled;
@@ -155,26 +175,23 @@ export const CustomCursor: React.FC = () => {
       motionMedia.removeEventListener('change', updateEnabled);
       frameHandle.unsubscribe();
     };
-  }, []);
+  }, [calmMode]);
 
-  if (!enabled) return null;
+  if (!enabled || calmMode) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden select-none" aria-hidden="true">
-      {/* Reticle Mode over Interactive Canvases */}
       {isOverCanvas ? (
         <div
           ref={cursorRef}
-          className="absolute -top-4 -left-4 flex items-center justify-center transition-opacity duration-150"
+          className="absolute -top-4 -left-4 flex items-center justify-center transition-opacity duration-150 will-change-transform"
         >
-          {/* Fine Coordinate Reticle */}
           <div className="relative w-8 h-8 flex items-center justify-center">
             <div className="absolute w-8 h-[1px] bg-academic-amber/70" />
             <div className="absolute h-8 w-[1px] bg-academic-amber/70" />
             <div className="w-3 h-3 rounded-full border border-academic-amber bg-academic-amber/10 shadow-xs" />
           </div>
 
-          {/* Live Monospace Coordinates Pill */}
           <div
             ref={coordsLabelRef}
             className="absolute left-8 top-1 bg-paper-bg-base/95 border border-paper-border-strong px-1.5 py-0.5 rounded-xs font-mono text-[9px] text-academic-amber whitespace-nowrap shadow-xs"
@@ -184,7 +201,6 @@ export const CustomCursor: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Outer Spring Ring with Magnetic Expansion */}
           <div
             ref={cursorRef}
             className={`absolute -top-3.5 -left-3.5 rounded-full border pointer-events-none will-change-transform transition-[width,height,border-color,background-color,transform] duration-150 flex items-center justify-center ${
@@ -194,7 +210,6 @@ export const CustomCursor: React.FC = () => {
             }`}
           />
 
-          {/* Sharp Center Dot */}
           <div
             ref={dotRef}
             className={`absolute -top-1 -left-1 w-2 h-2 rounded-full pointer-events-none will-change-transform transition-colors duration-100 ${

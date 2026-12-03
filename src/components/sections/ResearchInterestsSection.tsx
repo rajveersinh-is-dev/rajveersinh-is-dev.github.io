@@ -155,14 +155,14 @@ export const ResearchInterestsSection: React.FC = () => {
           <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
             § 2
           </div>
-          <MaskedReveal>
-            <h2
-              aria-label="§ 2. Theoretical Program &amp; Axiomatic Classification"
-              className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight"
-            >
+          <h2
+            aria-label="§ 2. Theoretical Program &amp; Axiomatic Classification"
+            className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight"
+          >
+            <MaskedReveal as="span" wordByWord>
               § 2. Theoretical Program &amp; Axiomatic Classification
-            </h2>
-          </MaskedReveal>
+            </MaskedReveal>
+          </h2>
           <MaskedReveal delayMs={150}>
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">
               Theoretical Mathematics &amp; Research Directions — Interconnected Axiomatic Lattice

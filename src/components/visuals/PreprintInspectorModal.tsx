@@ -435,8 +435,13 @@ export const PreprintInspectorModal: React.FC<PreprintInspectorModalProps> = ({
       onClick={onClose}
     >
       <div
-        style={sheetTranslateY > 0 ? { transform: `translateY(${sheetTranslateY}px)`, transition: 'none' } : undefined}
-        className="w-full sm:max-w-6xl my-0 sm:my-auto max-h-[85dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden bg-paper-bg-subtle border-t-2 sm:border-2 border-paper-border-strong rounded-t-xl sm:rounded-xs shadow-2xl transition-transform"
+        style={{
+          viewTransitionName: 'archival-card-morph',
+          ...(sheetTranslateY > 0
+            ? { transform: `translateY(${sheetTranslateY}px)`, transition: 'none' }
+            : {}),
+        }}
+        className="w-full sm:max-w-6xl my-0 sm:my-auto max-h-[85dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden bg-paper-bg-subtle border-t-2 sm:border-2 border-paper-border-strong rounded-t-xl sm:rounded-xs shadow-2xl transition-transform animate-modal-reveal"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}

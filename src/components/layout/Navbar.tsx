@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { subscribeScroll } from '../../utils/rafScheduler';
+import { MagneticButton } from '../common/MagneticButton';
 import {
   Menu,
   X,
@@ -270,47 +271,49 @@ export const Navbar: React.FC = () => {
             </button>
 
             {/* Aesthetic Mode Toggle: Night Study -> Archival Paper -> Amber CRT -> Night Study */}
-            <button
-              onClick={cycleTheme}
-              aria-label={
-                theme === 'night'
-                  ? 'Switch to Warm Archival Paper Mode'
-                  : theme === 'paper'
-                  ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
-                  : 'Switch to Deep Espresso Night Mode'
-              }
-              className={`p-1.5 px-2 rounded-xs border text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer ${
-                theme === 'paper'
-                  ? 'bg-paper-bg-elevated border-paper-border-strong text-ink-primary'
-                  : theme === 'amber-crt'
-                  ? 'bg-[#1a1408] border-[#805800] text-[#ffd24d]'
-                  : 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-secondary hover:text-ink-primary'
-              }`}
-              title={
-                theme === 'night'
-                  ? 'Current: Night Study (Click to switch to Archival Paper)'
-                  : theme === 'paper'
-                  ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
-                  : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
-              }
-            >
-              {theme === 'paper' ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-academic-amber" />
-                  <span className="hidden xl:inline text-[11px] font-serif">Paper</span>
-                </>
-              ) : theme === 'amber-crt' ? (
-                <>
-                  <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                  <span className="hidden xl:inline text-[11px] font-serif">Amber CRT</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-academic-amber" />
-                  <span className="hidden xl:inline text-[11px] font-serif">Study</span>
-                </>
-              )}
-            </button>
+            <MagneticButton>
+              <button
+                onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
+                aria-label={
+                  theme === 'night'
+                    ? 'Switch to Warm Archival Paper Mode'
+                    : theme === 'paper'
+                    ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
+                    : 'Switch to Deep Espresso Night Mode'
+                }
+                className={`p-1.5 px-2 rounded-xs border text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer ${
+                  theme === 'paper'
+                    ? 'bg-paper-bg-elevated border-paper-border-strong text-ink-primary'
+                    : theme === 'amber-crt'
+                    ? 'bg-[#1a1408] border-[#805800] text-[#ffd24d]'
+                    : 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-secondary hover:text-ink-primary'
+                }`}
+                title={
+                  theme === 'night'
+                    ? 'Current: Night Study (Click to switch to Archival Paper)'
+                    : theme === 'paper'
+                    ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
+                    : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
+                }
+              >
+                {theme === 'paper' ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-academic-amber" />
+                    <span className="hidden xl:inline text-[11px] font-serif">Paper</span>
+                  </>
+                ) : theme === 'amber-crt' ? (
+                  <>
+                    <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
+                    <span className="hidden xl:inline text-[11px] font-serif">Amber CRT</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-academic-amber" />
+                    <span className="hidden xl:inline text-[11px] font-serif">Study</span>
+                  </>
+                )}
+              </button>
+            </MagneticButton>
 
             {/* Visual Dynamics Toggle */}
             <button
@@ -327,24 +330,26 @@ export const Navbar: React.FC = () => {
             </button>
 
             {/* Academic Dossier / CV Vector PDF Download */}
-            <a
-              href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
-              download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
-              onClick={(e) => {
-                playClick(900);
-                try {
-                  downloadPdfCv();
-                  e.preventDefault();
-                } catch {
-                  // Fall back to native download of bundled PDF
-                }
-              }}
-              className="px-2.5 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-all cursor-pointer shadow-xs"
-              title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
-            >
-              <FileDown className="w-3.5 h-3.5 text-ink-muted" />
-              <span>Dossier</span>
-            </a>
+            <MagneticButton>
+              <a
+                href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
+                download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
+                onClick={(e) => {
+                  playClick(900);
+                  try {
+                    downloadPdfCv();
+                    e.preventDefault();
+                  } catch {
+                    // Fall back to native download of bundled PDF
+                  }
+                }}
+                className="px-2.5 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
+                title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
+              >
+                <FileDown className="w-3.5 h-3.5 text-ink-muted" />
+                <span>Dossier</span>
+              </a>
+            </MagneticButton>
           </div>
 
           {/* Mobile Menu & Quick Controls */}

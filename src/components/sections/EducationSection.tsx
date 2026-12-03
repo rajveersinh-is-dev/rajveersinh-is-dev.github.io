@@ -79,11 +79,11 @@ export const EducationSection: React.FC = () => {
               <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
                 § 7 • Formal Curriculum
               </div>
-              <MaskedReveal>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+              <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+                <MaskedReveal as="span" wordByWord>
                   § 7. Academic Curriculum &amp; Scholarly Milestones
-                </h2>
-              </MaskedReveal>
+                </MaskedReveal>
+              </h2>
               <MaskedReveal delayMs={150}>
                 <p className="font-serif italic text-ink-muted text-sm sm:text-base">
                   Education &amp; Institutional Credentials — Official Academic Registry &amp; Confirmed Enrolment Records

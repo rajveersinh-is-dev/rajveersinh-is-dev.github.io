@@ -13,13 +13,14 @@ const LazyPreprintInspectorModal = lazy(() =>
 );
 import { FileText, ExternalLink, Copy, Check, Code, Eye } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
+import { runMorphViewTransition } from '../../utils/viewTransitions';
 
 export const PreprintsSection: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedBibtexId, setExpandedBibtexId] = useState<string | null>(null);
   const [inspectingPub, setInspectingPub] = useState<PublicationEntry | null>(null);
   const [sectionRef, isVisible] = useIntersectionObserver<HTMLElement>();
-  const { playClick } = usePreferences();
+  const { playClick, calmMode } = usePreferences();
 
   const getBibtex = (pub: PublicationEntry) => `@article{pardeshi_${pub.id},
   author    = {${pub.authors.join(' and ')}},
@@ -40,9 +41,9 @@ export const PreprintsSection: React.FC = () => {
     }
   };
 
-  const handleOpenInspector = (pub: PublicationEntry) => {
+  const handleOpenInspector = (pub: PublicationEntry, sourceEl?: HTMLElement | null) => {
     playClick(850);
-    setInspectingPub(pub);
+    runMorphViewTransition(() => setInspectingPub(pub), sourceEl, 'archival-card-morph', calmMode);
   };
 
   return (
@@ -68,11 +69,11 @@ export const PreprintsSection: React.FC = () => {
             <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
               § 4
             </div>
-            <MaskedReveal>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+              <MaskedReveal as="span" wordByWord>
                 § 4. Archival Manuscripts &amp; Preprints
-              </h2>
-            </MaskedReveal>
+              </MaskedReveal>
+            </h2>
             <MaskedReveal delayMs={150}>
               <p className="font-serif italic text-ink-muted text-sm sm:text-base">
                 Research &amp; Preprints — Independently Authored Manuscripts Deposited on Zenodo
@@ -105,8 +106,8 @@ export const PreprintsSection: React.FC = () => {
             const isTopologyPaper = pub.id === 'zenodo-22273633';
 
             return (
+              <MaskedReveal key={pub.id} stagger={idx} staggerStepMs={95}>
               <article
-                key={pub.id}
                 className="p-6 sm:p-8 rounded border border-paper-border-strong bg-paper-bg-subtle space-y-6 shadow-sm hover:border-academic-amber/60 transition-colors"
               >
                 {/* Catalog Rubric & Metadata */}
@@ -203,7 +204,7 @@ export const PreprintsSection: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-2.5">
                     {/* Dedicated Dual-Pane Scholarly Inspector Button */}
                     <button
-                      onClick={() => handleOpenInspector(pub)}
+                      onClick={(e) => handleOpenInspector(pub, e.currentTarget.closest('article'))}
                       className="px-3.5 py-1.5 rounded border border-academic-amber bg-academic-amber text-paper-bg-base hover:opacity-90 font-bold flex items-center space-x-1.5 transition-opacity shadow-xs cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -284,6 +285,7 @@ export const PreprintsSection: React.FC = () => {
                   </div>
                 )}
               </article>
+              </MaskedReveal>
             );
           })}
         </div>

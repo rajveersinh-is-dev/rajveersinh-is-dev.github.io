@@ -154,6 +154,96 @@
   animation: panelSlideDown 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* View Transitions API styling */
+html.vt-theme-wipe::view-transition-old(root),
+html.vt-theme-wipe::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.vt-theme-wipe::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.vt-theme-wipe::view-transition-new(root) {
+  z-index: 9999;
+}
+
+::view-transition-old(archival-card-morph),
+::view-transition-new(archival-card-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* CSS Scroll-Driven Animations with progressive @supports enhancement */
+@keyframes heroParallax {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 64px, 0);
+  }
+}
+
+@keyframes headingViewReveal {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ditherBandSweep {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.96);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.calm-mode) .scroll-parallax-hero {
+      animation: heroParallax linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+      will-change: transform;
+    }
+
+    html:not(.calm-mode) .scroll-heading-reveal {
+      animation: headingViewReveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+
+    html:not(.calm-mode) .scroll-dither-band {
+      animation: ditherBandSweep linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+/* Calm Mode & Reduced Motion overrides */
+.calm-mode *,
+.calm-mode *::before,
+.calm-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

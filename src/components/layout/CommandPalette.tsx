@@ -4,6 +4,7 @@ import { usePreferences } from '../../context';
 import { projectsData, publicationsData, contactData } from '../../data';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { scrollToElementOrId } from '../../utils/useSmoothScroll';
 import {
   Search,
   BookOpen,
@@ -54,10 +55,7 @@ export const CommandPalette: React.FC = () => {
   const navigateToSection = useCallback((sectionId: string) => {
     setCommandPaletteOpen(false);
     window.dispatchEvent(new CustomEvent('rvp:navigate-section', { detail: { id: sectionId } }));
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollToElementOrId(sectionId);
   }, [setCommandPaletteOpen]);
 
   const commandItems: CommandItem[] = useMemo(() => {

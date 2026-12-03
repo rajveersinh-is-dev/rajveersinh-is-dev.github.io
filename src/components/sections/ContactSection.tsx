@@ -87,11 +87,11 @@ export const ContactSection: React.FC = () => {
           <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
             § 12
           </div>
-          <MaskedReveal>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+          <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <MaskedReveal as="span" wordByWord>
               § 12. Academic Correspondence &amp; Epistolary Exchange
-            </h2>
-          </MaskedReveal>
+            </MaskedReveal>
+          </h2>
           <MaskedReveal delayMs={150}>
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">
               Contact &amp; Academic Inquiries — Direct Communication for Mathematical Research &amp; Scholarly Preprints

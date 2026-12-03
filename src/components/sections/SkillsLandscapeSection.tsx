@@ -238,11 +238,11 @@ export const SkillsLandscapeSection: React.FC = () => {
           <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
             § 6
           </div>
-          <MaskedReveal>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+          <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
+            <MaskedReveal as="span" wordByWord>
               § 6. Methodological Repertoire &amp; Mathematical Tools
-            </h2>
-          </MaskedReveal>
+            </MaskedReveal>
+          </h2>
           <MaskedReveal delayMs={150}>
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">
               Interactive Competency Clusters — Rigorous Toolchains for Formal Proofs &amp; Computational Synthesis
@@ -285,22 +285,23 @@ export const SkillsLandscapeSection: React.FC = () => {
 
         {/* Competency Node Chips for Fast Inspection & Mobile Access */}
         <div className="flex flex-wrap gap-1.5 pt-1">
-          {skills.map((skill) => {
+          {skills.map((skill, idx) => {
             const isSelected = isFocused && inspectionSkill.name === skill.name;
             return (
-              <button
-                key={skill.name}
-                onClick={() => {
-                  setActiveSkillName(skill.name);
-                }}
-                className={`text-[11px] font-mono px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold shadow-xs'
-                    : 'border-paper-border-subtle bg-paper-bg-base text-ink-muted hover:text-ink-primary hover:border-paper-border-strong'
-                }`}
-              >
-                {skill.name}
-              </button>
+              <MaskedReveal key={skill.name} stagger={idx} staggerStepMs={35}>
+                <button
+                  onClick={() => {
+                    setActiveSkillName(skill.name);
+                  }}
+                  className={`text-[11px] font-mono px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold shadow-xs'
+                      : 'border-paper-border-subtle bg-paper-bg-base text-ink-muted hover:text-ink-primary hover:border-paper-border-strong'
+                  }`}
+                >
+                  {skill.name}
+                </button>
+              </MaskedReveal>
             );
           })}
         </div>
