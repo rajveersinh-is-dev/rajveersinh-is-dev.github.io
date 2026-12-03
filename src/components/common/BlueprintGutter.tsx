@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   computeNeedleProgress,
   getMeasuredSections,
@@ -15,13 +15,15 @@ interface BlueprintGutterProps {
  * vernier needle tracking scroll position without clipping or overflowing.
  */
 export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
-  const [scrollY, setScrollY] = useState(0);
-  const [needleProgress, setNeedleProgress] = useState(0);
   const [ticks, setTicks] = useState(() => getMeasuredSections());
   const [activeSectionId, setActiveSectionId] = useState('hero');
+  const activeSectionIdRef = useRef('hero');
+  const needleRef = useRef<HTMLDivElement | null>(null);
+  const badgeTextRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    let ticking = false;
+    let rafId = 0;
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     let maxScroll = 1;
     let cachedTicks = getMeasuredSections();
 
@@ -43,13 +45,23 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     };
 
     const updateScrollMetrics = () => {
+      rafId = 0;
       if (typeof window === 'undefined') return;
 
       const y = Math.max(0, window.scrollY || window.pageYOffset || 0);
       const progress = computeNeedleProgress(y, maxScroll, cachedTicks);
+      const pct = progress * 100;
 
-      setScrollY(y);
-      setNeedleProgress(progress);
+      if (needleRef.current) {
+        needleRef.current.style.top = `${pct}%`;
+        needleRef.current.style.transform = `translateY(-${pct}%)`;
+      }
+
+      if (badgeTextRef.current) {
+        const padded = String(Math.floor(y)).padStart(4, '0');
+        badgeTextRef.current.textContent =
+          side === 'left' ? `${padded}px──┤` : `├──${padded}px`;
+      }
 
       // Determine active section landmark
       const winHeight = window.innerHeight || 800;
@@ -60,32 +72,28 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
           activeId = tick.id;
         }
       }
-      setActiveSectionId(activeId);
+      if (activeId !== activeSectionIdRef.current) {
+        activeSectionIdRef.current = activeId;
+        setActiveSectionId(activeId);
+      }
     };
 
     const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          updateScrollMetrics();
-          ticking = false;
-        });
-        ticking = true;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollMetrics);
       }
     };
 
     const handleResizeOrMutation = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          measureLayout();
-          updateScrollMetrics();
-          ticking = false;
-        });
-        ticking = true;
-      }
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measureLayout();
+        updateScrollMetrics();
+      }, 100);
     };
 
     // Defer initial calculation to next animation frame to prevent cascading render warning
-    window.requestAnimationFrame(() => {
+    const initRaf = window.requestAnimationFrame(() => {
       measureLayout();
       updateScrollMetrics();
     });
@@ -96,22 +104,21 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     // Observe body mutations/resizes (dynamic content, font load, accordions)
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && document.body) {
-      resizeObserver = new ResizeObserver(() => {
-        handleResizeOrMutation();
-      });
+      resizeObserver = new ResizeObserver(handleResizeOrMutation);
       resizeObserver.observe(document.body);
     }
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResizeOrMutation);
+      window.cancelAnimationFrame(initRaf);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimer) clearTimeout(resizeTimer);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }
     };
-  }, []);
-
-  const currentScrollPadded = String(Math.max(0, Math.floor(scrollY))).padStart(4, '0');
+  }, [side]);
 
   return (
     <aside
@@ -131,8 +138,7 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
         {/* Section Landmark Ticks */}
         <div className="flex flex-col justify-between w-full h-full py-1">
           {ticks.map((tick) => {
-            const isActive =
-              activeSectionId === tick.id || Math.abs(scrollY - tick.px) < 300;
+            const isActive = activeSectionId === tick.id;
             return (
               <div
                 key={tick.id}
@@ -159,25 +165,24 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
 
         {/* Dynamic Real-Time Vernier Coordinate Needle / Gauge */}
         <div
+          ref={needleRef}
           data-testid="blueprint-gutter-needle"
           style={{
-            top: `${needleProgress * 100}%`,
-            transform: `translateY(-${needleProgress * 100}%)`,
+            top: '0%',
+            transform: 'translateY(-0%)',
           }}
-          className={`absolute z-20 pointer-events-none whitespace-nowrap ${
+          className={`absolute z-20 pointer-events-none whitespace-nowrap will-change-[top,transform] ${
             side === 'left' ? 'left-0' : 'right-0'
           }`}
         >
           <div
             data-testid="blueprint-gutter-needle-badge"
-            className={`bg-paper-bg-base/95 backdrop-blur-xs py-0.5 px-1 rounded-xs border border-academic-amber text-[8px] font-bold tracking-tighter text-academic-amber shadow-xs flex items-center ${
+            className={`bg-paper-bg-base/95 py-0.5 px-1 rounded-xs border border-academic-amber text-[8px] font-bold tracking-tighter text-academic-amber shadow-xs flex items-center ${
               side === 'left' ? 'text-left' : 'text-right'
             }`}
           >
-            <span>
-              {side === 'left'
-                ? `${currentScrollPadded}px──┤`
-                : `├──${currentScrollPadded}px`}
+            <span ref={badgeTextRef}>
+              {side === 'left' ? '0000px──┤' : '├──0000px'}
             </span>
           </div>
         </div>

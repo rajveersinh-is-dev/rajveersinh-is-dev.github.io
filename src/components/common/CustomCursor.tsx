@@ -47,88 +47,113 @@ export const CustomCursor: React.FC = () => {
       };
     }
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let lastTarget: HTMLElement | null = null;
+    let cachedRect: DOMRect | null = null;
+
+    const render = () => {
+      animationFrameId = 0;
+      if (isOverCanvasRef.current) {
+        if (cursorRef.current) {
+          cursorRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+        }
+        return;
+      }
+
+      const targetX = pos.current.targetX + magneticOffset.current.x;
+      const targetY = pos.current.targetY + magneticOffset.current.y;
+      const dx = targetX - pos.current.x;
+      const dy = targetY - pos.current.y;
+
+      if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+        pos.current.x = targetX;
+        pos.current.y = targetY;
+      } else {
+        pos.current.x += dx * 0.28;
+        pos.current.y += dy * 0.28;
+        animationFrameId = requestAnimationFrame(render);
+      }
+
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0)`;
+      }
+
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+      }
+    };
+
+    const scheduleRender = () => {
+      if (!animationFrameId) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
 
     const onMouseMove = (e: MouseEvent) => {
       pos.current.targetX = e.clientX;
       pos.current.targetY = e.clientY;
 
       const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      // Check if cursor is over an interactive canvas or charted astronomical SVG
-      const canvasEl = target.closest('canvas, [data-reticle-cursor="true"]');
-      const overCanvas = Boolean(canvasEl);
-
-      if (overCanvas !== isOverCanvasRef.current) {
-        isOverCanvasRef.current = overCanvas;
-        setIsOverCanvas(overCanvas);
+      if (!target) {
+        scheduleRender();
+        return;
       }
 
-      if (canvasEl) {
-        const rect = canvasEl.getBoundingClientRect();
-        const cx = Math.round(e.clientX - rect.left);
-        const cy = Math.round(e.clientY - rect.top);
-        if (coordsLabelRef.current) {
-          coordsLabelRef.current.textContent = `[${cx}, ${cy}]`;
+      const targetChanged = target !== lastTarget;
+      lastTarget = target;
+
+      if (targetChanged) {
+        const canvasEl = target.closest('canvas, [data-reticle-cursor="true"]') as HTMLElement | null;
+        const overCanvas = Boolean(canvasEl);
+
+        if (overCanvas !== isOverCanvasRef.current) {
+          isOverCanvasRef.current = overCanvas;
+          setIsOverCanvas(overCanvas);
+        }
+
+        if (canvasEl) {
+          cachedRect = canvasEl.getBoundingClientRect();
+          isHoveringRef.current = false;
+          setIsHoveringInteractive(false);
+          magneticOffset.current = { x: 0, y: 0 };
+        } else {
+          const interactiveEl = target.closest(
+            'button, a, [role="button"], input, select, textarea'
+          ) as HTMLElement | null;
+          const hovering = Boolean(interactiveEl);
+          if (hovering !== isHoveringRef.current) {
+            isHoveringRef.current = hovering;
+            setIsHoveringInteractive(hovering);
+          }
+          cachedRect = interactiveEl ? interactiveEl.getBoundingClientRect() : null;
         }
       }
 
-      // Check for magnetic interactive controls
-      const interactiveEl = target.closest(
-        'button, a, [role="button"], input, select, textarea'
-      ) as HTMLElement | null;
-
-      const hovering = Boolean(interactiveEl && !canvasEl);
-      if (hovering !== isHoveringRef.current) {
-        isHoveringRef.current = hovering;
-        setIsHoveringInteractive(hovering);
-      }
-
-      if (hovering && interactiveEl) {
-        const rect = interactiveEl.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        const pullX = (centerX - e.clientX) * 0.28;
-        const pullY = (centerY - e.clientY) * 0.28;
-        magneticOffset.current = { x: pullX, y: pullY };
+      if (isOverCanvasRef.current && cachedRect && coordsLabelRef.current) {
+        const cx = Math.round(e.clientX - cachedRect.left);
+        const cy = Math.round(e.clientY - cachedRect.top);
+        coordsLabelRef.current.textContent = `[${cx}, ${cy}]`;
+      } else if (isHoveringRef.current && cachedRect) {
+        const centerX = cachedRect.left + cachedRect.width / 2;
+        const centerY = cachedRect.top + cachedRect.height / 2;
+        magneticOffset.current = {
+          x: (centerX - e.clientX) * 0.25,
+          y: (centerY - e.clientY) * 0.25,
+        };
       } else {
         magneticOffset.current = { x: 0, y: 0 };
       }
-    };
 
-    const render = () => {
-      if (isOverCanvasRef.current) {
-        // Pinpoint reticle alignment directly on current cursor target
-        if (cursorRef.current) {
-          cursorRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
-        }
-      } else {
-        pos.current.x += (pos.current.targetX - pos.current.x) * 0.24;
-        pos.current.y += (pos.current.targetY - pos.current.y) * 0.24;
-
-        if (cursorRef.current) {
-          const cx = pos.current.x + magneticOffset.current.x;
-          const cy = pos.current.y + magneticOffset.current.y;
-          cursorRef.current.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-        }
-
-        if (dotRef.current) {
-          dotRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(render);
+      scheduleRender();
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
-    animationFrameId = requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener('mousemove', onMouseMove);
       coarseMedia.removeEventListener('change', updateEnabled);
       motionMedia.removeEventListener('change', updateEnabled);
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
     };
   }, []);
 
@@ -152,7 +177,7 @@ export const CustomCursor: React.FC = () => {
           {/* Live Monospace Coordinates Pill */}
           <div
             ref={coordsLabelRef}
-            className="absolute left-8 top-1 bg-paper-bg-base/95 border border-paper-border-strong px-1.5 py-0.5 rounded-xs font-mono text-[9px] text-academic-amber whitespace-nowrap shadow-xs backdrop-blur-xs"
+            className="absolute left-8 top-1 bg-paper-bg-base/95 border border-paper-border-strong px-1.5 py-0.5 rounded-xs font-mono text-[9px] text-academic-amber whitespace-nowrap shadow-xs"
           >
             [0, 0]
           </div>
@@ -162,7 +187,7 @@ export const CustomCursor: React.FC = () => {
           {/* Outer Spring Ring with Magnetic Expansion */}
           <div
             ref={cursorRef}
-            className={`absolute -top-3.5 -left-3.5 rounded-full border pointer-events-none transition-all duration-150 flex items-center justify-center ${
+            className={`absolute -top-3.5 -left-3.5 rounded-full border pointer-events-none will-change-transform transition-[width,height,border-color,background-color,transform] duration-150 flex items-center justify-center ${
               isHoveringInteractive
                 ? 'w-10 h-10 -top-5 -left-5 border-academic-amber/80 bg-academic-amber/10 scale-110 shadow-xs'
                 : 'w-7 h-7 border-ink-primary/35 bg-transparent'
@@ -172,7 +197,7 @@ export const CustomCursor: React.FC = () => {
           {/* Sharp Center Dot */}
           <div
             ref={dotRef}
-            className={`absolute -top-1 -left-1 w-2 h-2 rounded-full pointer-events-none transition-colors duration-100 ${
+            className={`absolute -top-1 -left-1 w-2 h-2 rounded-full pointer-events-none will-change-transform transition-colors duration-100 ${
               isHoveringInteractive ? 'bg-academic-amber scale-75' : 'bg-ink-primary/75'
             }`}
           />

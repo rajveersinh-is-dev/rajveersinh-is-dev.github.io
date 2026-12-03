@@ -93,11 +93,9 @@
   header,
   footer,
   nav,
-  article,
-  aside,
   .theorem-box,
   .math-display {
-    transition: background-color 350ms cubic-bezier(0.16, 1, 0.3, 1), border-color 350ms cubic-bezier(0.16, 1, 0.3, 1), color 250ms ease-out;
+    transition: background-color 300ms cubic-bezier(0.16, 1, 0.3, 1), border-color 300ms cubic-bezier(0.16, 1, 0.3, 1), color 220ms ease-out;
   }
 
   a,
@@ -105,7 +103,7 @@
   input,
   textarea,
   select {
-    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease, opacity 250ms ease;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
   }
 
   /* Archival Scrollbars */
@@ -465,6 +463,8 @@
   inset: 0;
   pointer-events: none;
   z-index: 9999;
+  transform: translateZ(0);
+  will-change: transform;
   background: linear-gradient(
     rgba(18, 14, 4, 0) 50%,
     rgba(10, 8, 2, 0.45) 50%

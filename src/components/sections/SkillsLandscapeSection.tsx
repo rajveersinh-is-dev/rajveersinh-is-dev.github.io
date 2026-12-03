@@ -220,7 +220,7 @@ export const SkillsLandscapeSection: React.FC = () => {
     <section
       ref={sectionRef}
       id="skills"
-      className={`py-20 border-t border-paper-border-subtle relative bg-paper-bg-subtle/30 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`py-20 border-t border-paper-border-subtle relative bg-paper-bg-subtle/30 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >

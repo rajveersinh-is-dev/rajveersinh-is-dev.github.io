@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 const DEFAULT_OPTIONS: IntersectionObserverInit = {
-  threshold: 0.08,
-  rootMargin: '0px 0px -40px 0px',
+  threshold: 0.01,
+  rootMargin: '0px 0px -10px 0px',
 };
 
 export function useIntersectionObserver<T extends HTMLElement = HTMLElement>(

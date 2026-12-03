@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
 import {
@@ -46,7 +46,9 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('about');
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const scrolledRef = useRef(false);
+  const activeSectionRef = useRef('about');
   const [showCmdHint, setShowCmdHint] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('rvp_seen_cmd_hint') !== 'true';
@@ -66,47 +68,97 @@ export const Navbar: React.FC = () => {
   }, [showCmdHint]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY || window.pageYOffset || 0;
-      setScrolled(scrollY > 20);
+    let rafId = 0;
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    let cachedMaxScroll = 1;
+    let cachedSections: { id: string; top: number }[] = [];
 
+    const measureLayout = () => {
       const docHeight = Math.max(
         document.documentElement?.scrollHeight || 0,
         document.body?.scrollHeight || 0,
         1
       );
       const winHeight = window.innerHeight || 1;
-      const maxScroll = Math.max(1, docHeight - winHeight);
-      setScrollProgress(Math.min(1, Math.max(0, scrollY / maxScroll)));
-
-      const sectionElements = NAV_LINKS
-        .map((l) => ({ id: l.href.slice(1), el: document.getElementById(l.href.slice(1)) }))
-        .filter((item): item is { id: string; el: HTMLElement } => item.el !== null);
-
-      const scrollPosition = scrollY + 140;
-      let currentSection = sectionElements[0]?.id || 'about';
-
-      for (const { id, el } of sectionElements) {
-        if (el.offsetTop <= scrollPosition) {
-          currentSection = id;
-        }
-      }
-      setActiveSection(currentSection);
+      cachedMaxScroll = Math.max(1, docHeight - winHeight);
+      cachedSections = NAV_LINKS
+        .map((l) => {
+          const el = document.getElementById(l.href.slice(1));
+          return el ? { id: l.href.slice(1), top: el.offsetTop } : null;
+        })
+        .filter((item): item is { id: string; top: number } => item !== null);
     };
 
+    const updateOnScroll = () => {
+      rafId = 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const nextScrolled = scrollY > 20;
+      if (nextScrolled !== scrolledRef.current) {
+        scrolledRef.current = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+
+      const progress = Math.min(1, Math.max(0, scrollY / cachedMaxScroll));
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+
+      const scrollPosition = scrollY + 140;
+      let currentSection = cachedSections[0]?.id || 'about';
+      for (let i = 0; i < cachedSections.length; i++) {
+        if (cachedSections[i].top <= scrollPosition) {
+          currentSection = cachedSections[i].id;
+        }
+      }
+      if (currentSection !== activeSectionRef.current) {
+        activeSectionRef.current = currentSection;
+        setActiveSection(currentSection);
+      }
+    };
+
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateOnScroll);
+      }
+    };
+
+    const handleResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measureLayout();
+        updateOnScroll();
+      }, 100);
+    };
+
+    measureLayout();
+    updateOnScroll();
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && document.body) {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(document.body);
+    }
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (resizeObserver) resizeObserver.disconnect();
+    };
   }, []);
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-200 ${
+      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
         scrolled
-          ? 'bg-paper-bg-base/95 border-b border-paper-border-strong py-2 shadow-xs'
-          : 'bg-paper-bg-base/90 border-b border-paper-border-subtle py-3'
+          ? 'bg-paper-bg-base/95 border-b border-paper-border-strong py-2.5 shadow-xs'
+          : 'bg-paper-bg-base/90 border-b border-paper-border-subtle py-2.5'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -431,8 +483,9 @@ export const Navbar: React.FC = () => {
       {/* Real-time reading scroll progress spine at bottom edge of header */}
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-paper-border-subtle/40 overflow-hidden pointer-events-none">
         <div
-          className="h-full bg-academic-amber transition-[width] duration-100 ease-out shadow-[0_0_8px_rgba(245,158,11,0.7)]"
-          style={{ width: `${(scrollProgress * 100).toFixed(1)}%` }}
+          ref={progressBarRef}
+          className="w-full h-full bg-academic-amber origin-left will-change-transform shadow-[0_0_8px_rgba(245,158,11,0.7)]"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
     </header>

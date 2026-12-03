@@ -46,7 +46,7 @@ export const PlaygroundSection: React.FC = () => {
     <section
       ref={sectionRef}
       id="playground"
-      className={`py-20 border-t border-paper-border-subtle relative bg-paper-bg-base transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`py-20 border-t border-paper-border-subtle relative bg-paper-bg-base transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
@@ -189,6 +189,18 @@ const LorenzSimulator: React.FC = () => {
   }, [sigma, rho, beta, dt, isRunning, readingMode]);
 
   const prevReadingModeRef = useRef<boolean | null>(null);
+  const [canvasVisible, setCanvasVisible] = useState(true);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setCanvasVisible(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   const resetSimulation = () => {
     stateRef.current = {
@@ -228,11 +240,11 @@ const LorenzSimulator: React.FC = () => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !canvasVisible) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animId: number;
+    let animId = 0;
 
     const render = () => {
       const { sigma: s, rho: r, beta: b, dt: d, isRunning: running, readingMode: light } = paramsRef.current;
@@ -280,29 +292,34 @@ const LorenzSimulator: React.FC = () => {
 
       if (tLen > 1) {
         ctx.lineWidth = 1.3;
-        for (let i = 1; i < tLen; i++) {
-          const p1 = trail[i - 1];
-          const p2 = trail[i];
-
-          // Rotate around Z axis
-          const rx1 = p1.x * cosA - p1.y * sinA;
-          const ry1 = p1.x * sinA + p1.y * cosA;
-          const rx2 = p2.x * cosA - p2.y * sinA;
-          const ry2 = p2.x * sinA + p2.y * cosA;
-
-          const px1 = cx + rx1 * scale;
-          const py1 = cy - (p1.z - 25) * scale + ry1 * scale * 0.3;
-          const px2 = cx + rx2 * scale;
-          const py2 = cy - (p2.z - 25) * scale + ry2 * scale * 0.3;
-
-          const alpha = i / tLen;
-          // Archival ink trajectory: Deep cobalt (#1e3a5f) in light mode, Glowing amber (#d97706) in dark mode
+        const buckets = 10;
+        const bucketSize = Math.max(1, Math.ceil((tLen - 1) / buckets));
+        for (let b = 0; b < buckets; b++) {
+          const startIdx = 1 + b * bucketSize;
+          if (startIdx >= tLen) break;
+          const endIdx = Math.min(tLen - 1, startIdx + bucketSize - 1);
+          const alpha = (b + 1) / buckets;
           ctx.strokeStyle = light
-            ? `rgba(30, 58, 95, ${alpha * 0.95})`
-            : `rgba(217, 119, 6, ${alpha * 0.92})`;
+            ? `rgba(30, 58, 95, ${(alpha * 0.95).toFixed(2)})`
+            : `rgba(217, 119, 6, ${(alpha * 0.92).toFixed(2)})`;
           ctx.beginPath();
-          ctx.moveTo(px1, py1);
-          ctx.lineTo(px2, py2);
+          for (let i = startIdx; i <= endIdx; i++) {
+            const p1 = trail[i - 1];
+            const p2 = trail[i];
+
+            const rx1 = p1.x * cosA - p1.y * sinA;
+            const ry1 = p1.x * sinA + p1.y * cosA;
+            const rx2 = p2.x * cosA - p2.y * sinA;
+            const ry2 = p2.x * sinA + p2.y * cosA;
+
+            const px1 = cx + rx1 * scale;
+            const py1 = cy - (p1.z - 25) * scale + ry1 * scale * 0.3;
+            const px2 = cx + rx2 * scale;
+            const py2 = cy - (p2.z - 25) * scale + ry2 * scale * 0.3;
+
+            ctx.moveTo(px1, py1);
+            ctx.lineTo(px2, py2);
+          }
           ctx.stroke();
         }
 
@@ -321,7 +338,7 @@ const LorenzSimulator: React.FC = () => {
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, []);
+  }, [canvasVisible]);
 
   return (
     <div className="space-y-6">

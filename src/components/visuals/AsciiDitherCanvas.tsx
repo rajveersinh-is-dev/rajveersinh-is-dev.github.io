@@ -38,6 +38,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const wakeRenderRef = useRef<(() => void) | null>(null);
 
   // Interaction tracking with fluid trail buffer
   const mouseRef = useRef({
@@ -89,12 +90,25 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let isLoopRunning = false;
     let width = 0;
     let height = 0;
     let cols = 0;
     let rows = 0;
     const cellSpacing = density === 'compact' ? 14 : density === 'sparse' ? 24 : 18;
+
+    // Precompute quantized color strings to avoid per-frame GC allocations
+    const basePointColor = `rgba(51, 65, 85, ${(0.08 * opacity).toFixed(3)})`;
+    const ditherMutedColor = `rgba(100, 116, 139, ${(0.08 * opacity).toFixed(3)})`;
+    const slateBuckets = Array.from({ length: 8 }, (_, b) => {
+      const alpha = (0.11 + (b / 7) * 0.16) * opacity;
+      return `rgba(148, 163, 184, ${alpha.toFixed(3)})`;
+    });
+    const amberBuckets = Array.from({ length: 8 }, (_, b) => {
+      const alpha = 0.35 + (b / 7) * 0.6;
+      return `rgba(245, 158, 11, ${alpha.toFixed(3)})`;
+    });
 
     // Simulation grid particles for spring displacement
     interface GridNode {
@@ -188,6 +202,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     let time = 0;
 
     const render = () => {
+      animationFrameId = 0;
       time += 0.02;
 
       // Mouse position smoothing with spring velocity tracking
@@ -214,17 +229,18 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       // Smooth dissipation of fluid trail points
       for (let i = m.trail.length - 1; i >= 0; i--) {
         const pt = m.trail[i];
-        pt.intensity *= 0.92; // smooth exponential decay
-        pt.x += pt.vx * 0.15; // fluid drift
+        pt.intensity *= 0.92;
+        pt.x += pt.vx * 0.15;
         pt.y += pt.vy * 0.15;
         if (pt.intensity < 0.02) {
           m.trail.splice(i, 1);
         }
       }
-      // Cap maximum trail samples
       if (m.trail.length > 32) {
         m.trail.splice(0, m.trail.length - 32);
       }
+
+      const hasPointer = interactive && (m.isInteracting || m.x > -500 || m.trail.length > 0);
 
       // Clear canvas
       ctx.clearRect(0, 0, width, height);
@@ -237,62 +253,56 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
 
         const len = gridNodes.length;
         const trailLen = m.trail.length;
+        const radiusSq = m.radius * m.radius;
 
         for (let i = 0; i < len; i++) {
           const node = gridNodes[i];
 
-          // 1. Direct interaction from current mouse position
-          const dx = node.curX - m.x;
-          const dy = node.curY - m.y;
-          const distSq = dx * dx + dy * dy;
-          const radiusSq = m.radius * m.radius;
+          if (hasPointer) {
+            const dx = node.curX - m.x;
+            const dy = node.curY - m.y;
+            const distSq = dx * dx + dy * dy;
 
-          if (interactive && distSq < radiusSq && distSq > 0.1) {
-            const dist = Math.sqrt(distSq);
-            const force = (1 - dist / m.radius) * 16;
-            const angle = Math.atan2(dy, dx);
-            node.vx += Math.cos(angle) * force * 0.35 + m.vx * 0.1;
-            node.vy += Math.sin(angle) * force * 0.35 + m.vy * 0.1;
-            node.revealLevel = Math.min(node.revealLevel + 0.2, 1);
-          }
+            if (distSq < radiusSq && distSq > 0.1) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / m.radius) * 16;
+              const angle = Math.atan2(dy, dx);
+              node.vx += Math.cos(angle) * force * 0.35 + m.vx * 0.1;
+              node.vy += Math.sin(angle) * force * 0.35 + m.vy * 0.1;
+              node.revealLevel = Math.min(node.revealLevel + 0.2, 1);
+            }
 
-          // 2. Fluid drag and spring perturbation from mouse trail wake
-          if (interactive && trailLen > 0) {
-            const tRadius = m.radius * 0.8;
-            const tRadiusSq = tRadius * tRadius;
-            for (let t = 0; t < trailLen; t += 2) {
-              const tp = m.trail[t];
-              const tdx = node.curX - tp.x;
-              if (Math.abs(tdx) >= tRadius) continue;
-              const tdy = node.curY - tp.y;
-              if (Math.abs(tdy) >= tRadius) continue;
-              const tDistSq = tdx * tdx + tdy * tdy;
-              if (tDistSq < tRadiusSq) {
-                const tDist = Math.sqrt(tDistSq);
-                const tForce = (1 - tDist / tRadius) * tp.intensity * 8;
-                node.vx += tp.vx * tForce * 0.04;
-                node.vy += tp.vy * tForce * 0.04;
-                node.revealLevel = Math.min(node.revealLevel + tp.intensity * 0.1, 1);
+            if (trailLen > 0) {
+              const tRadius = m.radius * 0.8;
+              const tRadiusSq = tRadius * tRadius;
+              for (let t = 0; t < trailLen; t += 2) {
+                const tp = m.trail[t];
+                const tdx = node.curX - tp.x;
+                if (Math.abs(tdx) >= tRadius) continue;
+                const tdy = node.curY - tp.y;
+                if (Math.abs(tdy) >= tRadius) continue;
+                const tDistSq = tdx * tdx + tdy * tdy;
+                if (tDistSq < tRadiusSq) {
+                  const tDist = Math.sqrt(tDistSq);
+                  const tForce = (1 - tDist / tRadius) * tp.intensity * 8;
+                  node.vx += tp.vx * tForce * 0.04;
+                  node.vy += tp.vy * tForce * 0.04;
+                  node.revealLevel = Math.min(node.revealLevel + tp.intensity * 0.1, 1);
+                }
               }
             }
           }
 
-          // 3. Smooth dissipation of reveal level
           node.revealLevel *= 0.96;
 
-          // 4. Hooke's spring force returning to base position with viscous damping
           const springK = 0.055;
           const damping = 0.86;
-          const fBaseX = (node.baseX - node.curX) * springK;
-          const fBaseY = (node.baseY - node.curY) * springK;
-
-          node.vx = (node.vx + fBaseX) * damping;
-          node.vy = (node.vy + fBaseY) * damping;
+          node.vx = (node.vx + (node.baseX - node.curX) * springK) * damping;
+          node.vy = (node.vy + (node.baseY - node.curY) * springK) * damping;
 
           node.curX += node.vx;
           node.curY += node.vy;
 
-          // Harmonic ambient wave
           const wave = Math.sin(node.baseX * 0.015 + time) * Math.cos(node.baseY * 0.015 + time * 0.8);
           const normalized = (wave + 1) * 0.5;
 
@@ -303,10 +313,11 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
 
           if (glyph !== ' ') {
             if (node.revealLevel > 0.18) {
-              ctx.fillStyle = `rgba(245, 158, 11, ${0.35 + node.revealLevel * 0.6})`; // Amber highlight
+              const bucket = Math.min(7, Math.floor(node.revealLevel * 7));
+              ctx.fillStyle = amberBuckets[bucket];
             } else {
-              const alpha = (0.11 + normalized * 0.16) * opacity;
-              ctx.fillStyle = `rgba(148, 163, 184, ${alpha})`; // Muted slate
+              const bucket = Math.min(7, Math.floor(normalized * 7));
+              ctx.fillStyle = slateBuckets[bucket];
             }
             ctx.fillText(glyph, node.curX, node.curY);
           }
@@ -319,23 +330,33 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
         const dCols = Math.ceil(width / step);
         const dRows = Math.ceil(height / step);
 
+        ctx.fillStyle = ditherMutedColor;
         for (let r = 0; r < dRows; r++) {
           for (let c = 0; c < dCols; c++) {
             const x = c * step;
             const y = r * step;
 
-            const dist = Math.hypot(x - m.x, y - m.y);
-            const ripple = Math.sin(dist * 0.05 - time * 3) * Math.exp(-dist * 0.008);
+            let ripple = 0;
+            let nearMouse = false;
+            if (hasPointer) {
+              const dist = Math.hypot(x - m.x, y - m.y);
+              nearMouse = dist < m.radius;
+              if (dist < m.radius * 2) {
+                ripple = Math.sin(dist * 0.05 - time * 3) * Math.exp(-dist * 0.008);
+              }
+            }
 
             const val = (Math.sin(x * 0.02 + time) + Math.cos(y * 0.02 + time) + ripple * 2 + 2) / 4;
-            const bayerX = c % 4;
-            const bayerY = r % 4;
-            const threshold = BAYER_4X4[bayerY][bayerX] / 16;
+            const threshold = BAYER_4X4[r & 3][c & 3] / 16;
 
             if (val > threshold && val < threshold + 0.35) {
-              const dAlpha = (0.04 + (dist < m.radius ? 0.2 : 0)) * opacity;
-              ctx.fillStyle = dist < m.radius ? 'rgba(255, 119, 0, 0.45)' : `rgba(100, 116, 139, ${dAlpha})`;
-              ctx.fillRect(x, y, 2, 2);
+              if (nearMouse) {
+                ctx.fillStyle = 'rgba(255, 119, 0, 0.45)';
+                ctx.fillRect(x, y, 2, 2);
+                ctx.fillStyle = ditherMutedColor;
+              } else {
+                ctx.fillRect(x, y, 2, 2);
+              }
             }
           }
         }
@@ -345,46 +366,80 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       if (mode === 'hidden-structures' || mode === 'hybrid') {
         const pts = clifford.points;
         const pLen = pts.length;
+        const hitRadius = m.radius * 1.35;
 
+        // Batch all unhighlighted points in a single fillStyle pass
+        ctx.fillStyle = basePointColor;
         for (let i = 0; i < pLen; i += 2) {
           const pt = pts[i];
-          const distToMouse = Math.hypot(pt.x - m.x, pt.y - m.y);
-
-          if (distToMouse < m.radius * 1.35) {
-            const proximity = 1 - distToMouse / (m.radius * 1.35);
-            ctx.fillStyle = `rgba(245, 158, 11, ${proximity * 0.85})`;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 1.2 + proximity * 1.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            if (i > 0 && Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y) < 48) {
-              ctx.strokeStyle = `rgba(255, 119, 0, ${proximity * 0.38})`;
-              ctx.lineWidth = 0.75;
-              ctx.beginPath();
-              ctx.moveTo(pt.x, pt.y);
-              ctx.lineTo(pts[i - 1].x, pts[i - 1].y);
-              ctx.stroke();
-            }
-          } else {
-            ctx.fillStyle = `rgba(51, 65, 85, ${0.08 * opacity})`;
+          if (!hasPointer || Math.abs(pt.x - m.x) > hitRadius || Math.abs(pt.y - m.y) > hitRadius) {
             ctx.fillRect(pt.x, pt.y, 1, 1);
+          }
+        }
+
+        if (hasPointer) {
+          for (let i = 0; i < pLen; i += 2) {
+            const pt = pts[i];
+            if (Math.abs(pt.x - m.x) > hitRadius || Math.abs(pt.y - m.y) > hitRadius) continue;
+            const distToMouse = Math.hypot(pt.x - m.x, pt.y - m.y);
+
+            if (distToMouse < hitRadius) {
+              const proximity = 1 - distToMouse / hitRadius;
+              ctx.fillStyle = `rgba(245, 158, 11, ${(proximity * 0.85).toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 1.2 + proximity * 1.6, 0, Math.PI * 2);
+              ctx.fill();
+
+              if (i > 0 && Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y) < 48) {
+                ctx.strokeStyle = `rgba(255, 119, 0, ${(proximity * 0.38).toFixed(2)})`;
+                ctx.lineWidth = 0.75;
+                ctx.beginPath();
+                ctx.moveTo(pt.x, pt.y);
+                ctx.lineTo(pts[i - 1].x, pts[i - 1].y);
+                ctx.stroke();
+              }
+            } else {
+              ctx.fillStyle = basePointColor;
+              ctx.fillRect(pt.x, pt.y, 1, 1);
+            }
           }
         }
       }
 
-      if (!prefersReducedMotion) {
+      // Keep running continuously for animated fields, or on-demand when pointer settles in static hidden-structures mode
+      const needsMoreFrames =
+        mode !== 'hidden-structures' ||
+        m.isInteracting ||
+        m.trail.length > 0 ||
+        Math.abs(m.vx) > 0.05 ||
+        Math.abs(m.vy) > 0.05;
+
+      if (!prefersReducedMotion && needsMoreFrames) {
+        isLoopRunning = true;
+        animationFrameId = requestAnimationFrame(render);
+      } else {
+        isLoopRunning = false;
+      }
+    };
+
+    const startRender = () => {
+      if (!isLoopRunning && !prefersReducedMotion) {
+        isLoopRunning = true;
         animationFrameId = requestAnimationFrame(render);
       }
     };
+    wakeRenderRef.current = startRender;
 
     if (prefersReducedMotion) {
       render();
     } else {
-      animationFrameId = requestAnimationFrame(render);
+      startRender();
     }
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      wakeRenderRef.current = null;
+      isLoopRunning = false;
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
     };
   }, [mode, density, opacity, interactive, prefersReducedMotion, isVisible]);
@@ -400,6 +455,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     mouseRef.current.x = x;
     mouseRef.current.y = y;
     mouseRef.current.isInteracting = true;
+    wakeRenderRef.current?.();
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -408,12 +464,14 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     mouseRef.current.targetX = e.clientX - rect.left;
     mouseRef.current.targetY = e.clientY - rect.top;
     mouseRef.current.isInteracting = true;
+    wakeRenderRef.current?.();
   };
 
   const handlePointerLeave = () => {
     mouseRef.current.targetX = -1000;
     mouseRef.current.targetY = -1000;
     mouseRef.current.isInteracting = false;
+    wakeRenderRef.current?.();
   };
 
   return (
@@ -422,6 +480,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       onPointerDown={interactive ? handlePointerDown : undefined}
       onPointerMove={interactive ? handlePointerMove : undefined}
       onPointerLeave={interactive ? handlePointerLeave : undefined}
+      style={{ contain: 'layout paint style' }}
       className={`relative w-full h-full overflow-hidden select-none pointer-events-auto ${className}`}
       aria-hidden="true"
     >
