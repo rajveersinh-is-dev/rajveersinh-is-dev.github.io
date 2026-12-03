@@ -1,9 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Play, Pause, RotateCcw, Info, Sliders, Compass, Activity, Layers, Box } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { usePreferences } from '../../context';
-import { ManifoldSimulator } from '../visuals/ManifoldSimulator';
+import { subscribeFrame } from '../../utils/rafScheduler';
+import { ModuleLoadingFallback } from '../common/LazyViewportSection';
+
+const LazyManifoldSimulator = lazy(() =>
+  import('../visuals/ManifoldSimulator').then((m) => ({
+    default: m.ManifoldSimulator,
+  }))
+);
 
 type PlaygroundTab = 'lorenz' | 'cellular' | 'fractal' | 'homology' | 'manifold';
 
@@ -154,7 +161,11 @@ export const PlaygroundSection: React.FC = () => {
           {activeTab === 'cellular' && <CellularSimulator />}
           {activeTab === 'fractal' && <FractalSimulator />}
           {activeTab === 'homology' && <HomologySimulator />}
-          {activeTab === 'manifold' && <ManifoldSimulator />}
+          {activeTab === 'manifold' && (
+            <Suspense fallback={<ModuleLoadingFallback label="Loading 3D Manifold Visualizer…" minHeightClass="min-h-[380px]" />}>
+              <LazyManifoldSimulator />
+            </Suspense>
+          )}
         </div>
       </div>
     </section>
@@ -189,18 +200,6 @@ const LorenzSimulator: React.FC = () => {
   }, [sigma, rho, beta, dt, isRunning, readingMode]);
 
   const prevReadingModeRef = useRef<boolean | null>(null);
-  const [canvasVisible, setCanvasVisible] = useState(true);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setCanvasVisible(entry.isIntersecting),
-      { threshold: 0.05 }
-    );
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
 
   const resetSimulation = () => {
     stateRef.current = {
@@ -240,105 +239,104 @@ const LorenzSimulator: React.FC = () => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !canvasVisible) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animId = 0;
+    const handle = subscribeFrame(
+      'lorenz-simulator',
+      () => {
+        const { sigma: s, rho: r, beta: b, dt: d, isRunning: running, readingMode: light } = paramsRef.current;
+        const w = canvas.width;
+        const h = canvas.height;
 
-    const render = () => {
-      const { sigma: s, rho: r, beta: b, dt: d, isRunning: running, readingMode: light } = paramsRef.current;
-      const w = canvas.width;
-      const h = canvas.height;
+        // Dynamic theme wash for trajectory persistence (warm archival paper vs deep espresso slate)
+        ctx.fillStyle = light ? 'rgba(250, 247, 240, 0.16)' : 'rgba(18, 17, 16, 0.14)';
+        ctx.fillRect(0, 0, w, h);
 
-      // Dynamic theme wash for trajectory persistence (warm archival paper vs deep espresso slate)
-      ctx.fillStyle = light ? 'rgba(250, 247, 240, 0.16)' : 'rgba(18, 17, 16, 0.14)';
-      ctx.fillRect(0, 0, w, h);
+        if (running) {
+          // Integrate several sub-steps per frame for smooth trajectory
+          for (let step = 0; step < 6; step++) {
+            const { x, y, z } = stateRef.current;
+            const dx = s * (y - x);
+            const dy = x * (r - z) - y;
+            const dz = x * y - b * z;
 
-      if (running) {
-        // Integrate several sub-steps per frame for smooth trajectory
-        for (let step = 0; step < 6; step++) {
-          const { x, y, z } = stateRef.current;
-          const dx = s * (y - x);
-          const dy = x * (r - z) - y;
-          const dz = x * y - b * z;
+            stateRef.current.x += dx * d;
+            stateRef.current.y += dy * d;
+            stateRef.current.z += dz * d;
 
-          stateRef.current.x += dx * d;
-          stateRef.current.y += dy * d;
-          stateRef.current.z += dz * d;
+            stateRef.current.trail.push({
+              x: stateRef.current.x,
+              y: stateRef.current.y,
+              z: stateRef.current.z,
+            });
 
-          stateRef.current.trail.push({
-            x: stateRef.current.x,
-            y: stateRef.current.y,
-            z: stateRef.current.z,
-          });
-
-          if (stateRef.current.trail.length > 700) {
-            stateRef.current.trail.shift();
+            if (stateRef.current.trail.length > 700) {
+              stateRef.current.trail.shift();
+            }
           }
+          stateRef.current.angle += 0.005;
         }
-        stateRef.current.angle += 0.005;
-      }
 
-      // 3D Isometric projection onto viewing manifold
-      const cx = w / 2;
-      const cy = h / 2 + 30;
-      const scale = Math.min(w, h) * 0.016;
-      const cosA = Math.cos(stateRef.current.angle);
-      const sinA = Math.sin(stateRef.current.angle);
+        // 3D Isometric projection onto viewing manifold
+        const cx = w / 2;
+        const cy = h / 2 + 30;
+        const scale = Math.min(w, h) * 0.016;
+        const cosA = Math.cos(stateRef.current.angle);
+        const sinA = Math.sin(stateRef.current.angle);
 
-      const trail = stateRef.current.trail;
-      const tLen = trail.length;
+        const trail = stateRef.current.trail;
+        const tLen = trail.length;
 
-      if (tLen > 1) {
-        ctx.lineWidth = 1.3;
-        const buckets = 10;
-        const bucketSize = Math.max(1, Math.ceil((tLen - 1) / buckets));
-        for (let b = 0; b < buckets; b++) {
-          const startIdx = 1 + b * bucketSize;
-          if (startIdx >= tLen) break;
-          const endIdx = Math.min(tLen - 1, startIdx + bucketSize - 1);
-          const alpha = (b + 1) / buckets;
-          ctx.strokeStyle = light
-            ? `rgba(30, 58, 95, ${(alpha * 0.95).toFixed(2)})`
-            : `rgba(217, 119, 6, ${(alpha * 0.92).toFixed(2)})`;
+        if (tLen > 1) {
+          ctx.lineWidth = 1.3;
+          const buckets = 10;
+          const bucketSize = Math.max(1, Math.ceil((tLen - 1) / buckets));
+          for (let bIdx = 0; bIdx < buckets; bIdx++) {
+            const startIdx = 1 + bIdx * bucketSize;
+            if (startIdx >= tLen) break;
+            const endIdx = Math.min(tLen - 1, startIdx + bucketSize - 1);
+            const alpha = (bIdx + 1) / buckets;
+            ctx.strokeStyle = light
+              ? `rgba(30, 58, 95, ${(alpha * 0.95).toFixed(2)})`
+              : `rgba(217, 119, 6, ${(alpha * 0.92).toFixed(2)})`;
+            ctx.beginPath();
+            for (let i = startIdx; i <= endIdx; i++) {
+              const p1 = trail[i - 1];
+              const p2 = trail[i];
+
+              const rx1 = p1.x * cosA - p1.y * sinA;
+              const ry1 = p1.x * sinA + p1.y * cosA;
+              const rx2 = p2.x * cosA - p2.y * sinA;
+              const ry2 = p2.x * sinA + p2.y * cosA;
+
+              const px1 = cx + rx1 * scale;
+              const py1 = cy - (p1.z - 25) * scale + ry1 * scale * 0.3;
+              const px2 = cx + rx2 * scale;
+              const py2 = cy - (p2.z - 25) * scale + ry2 * scale * 0.3;
+
+              ctx.moveTo(px1, py1);
+              ctx.lineTo(px2, py2);
+            }
+            ctx.stroke();
+          }
+
+          // Current tip marker: Archival oxblood (#881337) in light mode, Glowing amber (#d97706) in dark mode
+          const last = trail[tLen - 1];
+          const lx = cx + (last.x * cosA - last.y * sinA) * scale;
+          const ly = cy - (last.z - 25) * scale + (last.x * sinA + last.y * cosA) * scale * 0.3;
+          ctx.fillStyle = light ? '#881337' : '#d97706';
           ctx.beginPath();
-          for (let i = startIdx; i <= endIdx; i++) {
-            const p1 = trail[i - 1];
-            const p2 = trail[i];
-
-            const rx1 = p1.x * cosA - p1.y * sinA;
-            const ry1 = p1.x * sinA + p1.y * cosA;
-            const rx2 = p2.x * cosA - p2.y * sinA;
-            const ry2 = p2.x * sinA + p2.y * cosA;
-
-            const px1 = cx + rx1 * scale;
-            const py1 = cy - (p1.z - 25) * scale + ry1 * scale * 0.3;
-            const px2 = cx + rx2 * scale;
-            const py2 = cy - (p2.z - 25) * scale + ry2 * scale * 0.3;
-
-            ctx.moveTo(px1, py1);
-            ctx.lineTo(px2, py2);
-          }
-          ctx.stroke();
+          ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+          ctx.fill();
         }
+      },
+      { element: canvas }
+    );
 
-        // Current tip marker: Archival oxblood (#881337) in light mode, Glowing amber (#d97706) in dark mode
-        const last = trail[tLen - 1];
-        const lx = cx + (last.x * cosA - last.y * sinA) * scale;
-        const ly = cy - (last.z - 25) * scale + (last.x * sinA + last.y * cosA) * scale * 0.3;
-        ctx.fillStyle = light ? '#881337' : '#d97706';
-        ctx.beginPath();
-        ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [canvasVisible]);
+    return () => handle.unsubscribe();
+  }, []);
 
   return (
     <div className="space-y-6">

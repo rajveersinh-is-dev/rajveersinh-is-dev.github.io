@@ -4,6 +4,7 @@ import type { GraphConnectionNode } from '../../types/content';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { usePreferences } from '../../context';
+import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
 
 interface NodePhysics {
   id: string;
@@ -20,6 +21,7 @@ export const ConnectionsGraphSection: React.FC = () => {
   const [sectionRef, isVisible] = useIntersectionObserver<HTMLElement>();
   const { playClick, theme } = usePreferences();
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const frameHandleRef = useRef<FrameHandle | null>(null);
 
   const activeId = hoveredNodeId || selectedNodeId;
   const activeNode = connectionsGraphData.find((n) => n.id === activeId) || null;
@@ -117,113 +119,119 @@ export const ConnectionsGraphSection: React.FC = () => {
     }
 
     isSimulatingRef.current = true;
-    let animId: number;
 
-    const tick = () => {
-      const pNodes = physicsRef.current;
-      const nodeKeys = Object.keys(pNodes);
-      if (nodeKeys.length === 0) return;
+    const handle = subscribeFrame(
+      'connections-graph',
+      () => {
+        const pNodes = physicsRef.current;
+        const nodeKeys = Object.keys(pNodes);
+        if (nodeKeys.length === 0) return false;
 
-      const centerX = 400;
-      const centerY = 300;
-      let totalKineticEnergy = 0;
+        const centerX = 400;
+        const centerY = 300;
+        let totalKineticEnergy = 0;
 
-      // 1. Center gravity & repulsion between all pairs of nodes
-      for (let i = 0; i < nodeKeys.length; i++) {
-        const nodeA = pNodes[nodeKeys[i]];
-        if (!nodeA) continue;
+        // 1. Center gravity & repulsion between all pairs of nodes
+        for (let i = 0; i < nodeKeys.length; i++) {
+          const nodeA = pNodes[nodeKeys[i]];
+          if (!nodeA) continue;
 
-        // Weak center gravitational pull
-        let fx = (centerX - nodeA.x) * 0.001;
-        let fy = (centerY - nodeA.y) * 0.001;
+          // Weak center gravitational pull
+          let fx = (centerX - nodeA.x) * 0.001;
+          let fy = (centerY - nodeA.y) * 0.001;
 
-        // Coulomb-like repulsive forces
-        for (let j = i + 1; j < nodeKeys.length; j++) {
-          const nodeB = pNodes[nodeKeys[j]];
-          if (!nodeB) continue;
+          // Coulomb-like repulsive forces
+          for (let j = i + 1; j < nodeKeys.length; j++) {
+            const nodeB = pNodes[nodeKeys[j]];
+            if (!nodeB) continue;
 
-          const dx = nodeB.x - nodeA.x;
-          const dy = nodeB.y - nodeA.y;
-          const distSq = dx * dx + dy * dy + 150;
-          const dist = Math.sqrt(distSq);
-          const repForce = 2200 / distSq;
+            const dx = nodeB.x - nodeA.x;
+            const dy = nodeB.y - nodeA.y;
+            const distSq = dx * dx + dy * dy + 150;
+            const dist = Math.sqrt(distSq);
+            const repForce = 2200 / distSq;
+
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            fx -= nx * repForce;
+            fy -= ny * repForce;
+            nodeB.vx += nx * repForce;
+            nodeB.vy += ny * repForce;
+          }
+
+          nodeA.vx += fx;
+          nodeA.vy += fy;
+        }
+
+        // 2. Hooke's Law spring forces along relational edges
+        const restLength = 140;
+        const springK = 0.022;
+
+        edges.forEach((edge) => {
+          const u = pNodes[edge.source];
+          const v = pNodes[edge.target];
+          if (!u || !v) return;
+
+          const dx = v.x - u.x;
+          const dy = v.y - u.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const delta = dist - restLength;
+          const force = delta * springK;
 
           const nx = dx / dist;
           const ny = dy / dist;
 
-          fx -= nx * repForce;
-          fy -= ny * repForce;
-          nodeB.vx += nx * repForce;
-          nodeB.vy += ny * repForce;
+          u.vx += nx * force;
+          u.vy += ny * force;
+          v.vx -= nx * force;
+          v.vy -= ny * force;
+        });
+
+        // 3. Integration with damping
+        const damping = 0.86;
+        const newPosMap: Record<string, { x: number; y: number }> = {};
+
+        nodeKeys.forEach((key) => {
+          const node = pNodes[key];
+          if (!node) return;
+
+          if (node.id === draggedNodeId) {
+            // Dragged node position is locked to cursor
+            node.vx = 0;
+            node.vy = 0;
+          } else {
+            node.vx *= damping;
+            node.vy *= damping;
+            node.x += node.vx;
+            node.y += node.vy;
+
+            // Boundary constraints (SVG canvas: 800 x 600)
+            node.x = Math.max(35, Math.min(765, node.x));
+            node.y = Math.max(35, Math.min(565, node.y));
+          }
+
+          totalKineticEnergy += node.vx * node.vx + node.vy * node.vy;
+          newPosMap[node.id] = { x: node.x, y: node.y };
+        });
+
+        setPositions(newPosMap);
+
+        // Keep running if there's kinetic energy or a node is being actively dragged
+        if (totalKineticEnergy > 0.05 || draggedNodeId !== null) {
+          return true;
         }
-
-        nodeA.vx += fx;
-        nodeA.vy += fy;
-      }
-
-      // 2. Hooke's Law spring forces along relational edges
-      const restLength = 140;
-      const springK = 0.022;
-
-      edges.forEach((edge) => {
-        const u = pNodes[edge.source];
-        const v = pNodes[edge.target];
-        if (!u || !v) return;
-
-        const dx = v.x - u.x;
-        const dy = v.y - u.y;
-        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const delta = dist - restLength;
-        const force = delta * springK;
-
-        const nx = dx / dist;
-        const ny = dy / dist;
-
-        u.vx += nx * force;
-        u.vy += ny * force;
-        v.vx -= nx * force;
-        v.vy -= ny * force;
-      });
-
-      // 3. Integration with damping
-      const damping = 0.86;
-      const newPosMap: Record<string, { x: number; y: number }> = {};
-
-      nodeKeys.forEach((key) => {
-        const node = pNodes[key];
-        if (!node) return;
-
-        if (node.id === draggedNodeId) {
-          // Dragged node position is locked to cursor
-          node.vx = 0;
-          node.vy = 0;
-        } else {
-          node.vx *= damping;
-          node.vy *= damping;
-          node.x += node.vx;
-          node.y += node.vy;
-
-          // Boundary constraints (SVG canvas: 800 x 600)
-          node.x = Math.max(35, Math.min(765, node.x));
-          node.y = Math.max(35, Math.min(565, node.y));
-        }
-
-        totalKineticEnergy += node.vx * node.vx + node.vy * node.vy;
-        newPosMap[node.id] = { x: node.x, y: node.y };
-      });
-
-      setPositions(newPosMap);
-
-      // Keep running if there's kinetic energy or a node is being actively dragged
-      if (totalKineticEnergy > 0.05 || draggedNodeId !== null) {
-        animId = requestAnimationFrame(tick);
-      } else {
         isSimulatingRef.current = false;
-      }
-    };
+        return false;
+      },
+      { element: svgRef.current as unknown as HTMLElement | null }
+    );
 
-    animId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animId);
+    frameHandleRef.current = handle;
+    return () => {
+      frameHandleRef.current = null;
+      handle.unsubscribe();
+    };
   }, [edges, draggedNodeId, prefersReducedMotion, isVisible]);
 
   // Reset simulation to canonical mathematical coordinates
@@ -243,6 +251,7 @@ export const ConnectionsGraphSection: React.FC = () => {
     physicsRef.current = pNodes;
     setPositions(initialPositions);
     isSimulatingRef.current = true;
+    frameHandleRef.current?.wake();
   };
 
   // Pointer drag event handlers for interactive physics manipulation

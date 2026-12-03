@@ -4,6 +4,7 @@ import { GitBranch, CornerDownRight } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { usePreferences } from '../../context';
+import { scheduleOnce } from '../../utils/rafScheduler';
 
 export const ResearchInterestsSection: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -77,10 +78,10 @@ export const ResearchInterestsSection: React.FC = () => {
   }, [selectedId]);
 
   useEffect(() => {
-    const rafId = window.requestAnimationFrame(updateLatticeArcs);
+    const cancel = scheduleOnce(updateLatticeArcs);
     window.addEventListener('resize', updateLatticeArcs);
     return () => {
-      window.cancelAnimationFrame(rafId);
+      cancel();
       window.removeEventListener('resize', updateLatticeArcs);
     };
   }, [updateLatticeArcs]);

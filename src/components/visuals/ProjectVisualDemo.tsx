@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { ProjectEntry } from '../../types/content';
 import { Play, RotateCcw, Sliders, Check } from 'lucide-react';
+import { subscribeFrame } from '../../utils/rafScheduler';
 
 interface ProjectVisualDemoProps {
   project: ProjectEntry;
@@ -170,117 +171,117 @@ const TerrainErosionSimulator: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animId: number;
+    const handle = subscribeFrame(
+      'terrain-erosion-demo',
+      () => {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#121110';
+        ctx.fillRect(0, 0, w, h);
 
-    const render = () => {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.fillStyle = '#121110';
-      ctx.fillRect(0, 0, w, h);
+        const map = heightmapRef.current;
+        const len = map.length;
+        if (len === 0) return false;
 
-      const map = heightmapRef.current;
-      const len = map.length;
-      if (len === 0) return;
+        // Draw grid lines
+        ctx.strokeStyle = '#2a2622';
+        ctx.lineWidth = 0.5;
+        for (let y = 30; y < h; y += 30) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
 
-      // Draw grid lines
-      ctx.strokeStyle = '#2a2622';
-      ctx.lineWidth = 0.5;
-      for (let y = 30; y < h; y += 30) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
+        // Simulate a burst of rain droplets
+        if (isSimulating) {
+          for (let drop = 0; drop < 3; drop++) {
+            let pos = Math.floor(Math.random() * (len - 2)) + 1;
+            let speed = 1.0;
+            let sediment = 0;
+            const capacity = 3.5;
 
-      // Simulate a burst of rain droplets
-      if (isSimulating) {
-        for (let drop = 0; drop < 3; drop++) {
-          let pos = Math.floor(Math.random() * (len - 2)) + 1;
-          let speed = 1.0;
-          let sediment = 0;
-          const capacity = 3.5;
-
-          for (let step = 0; step < 20; step++) {
-            if (pos <= 0 || pos >= len - 1) break;
-            const slope = map[pos] - map[pos + 1];
-            if (Math.abs(slope) > 0.05) {
-              const dir = slope > 0 ? 1 : -1;
-              const erodeAmount = Math.min(map[pos] * 0.015, (capacity - sediment) * 0.2);
-              if (erodeAmount > 0) {
-                map[pos] -= erodeAmount;
-                sediment += erodeAmount;
+            for (let step = 0; step < 20; step++) {
+              if (pos <= 0 || pos >= len - 1) break;
+              const slope = map[pos] - map[pos + 1];
+              if (Math.abs(slope) > 0.05) {
+                const dir = slope > 0 ? 1 : -1;
+                const erodeAmount = Math.min(map[pos] * 0.015, (capacity - sediment) * 0.2);
+                if (erodeAmount > 0) {
+                  map[pos] -= erodeAmount;
+                  sediment += erodeAmount;
+                }
+                pos += dir;
+                speed += 0.1;
+              } else {
+                const deposit = sediment * 0.4;
+                map[pos] += deposit;
+                sediment -= deposit;
+                break;
               }
-              pos += dir;
-              speed += 0.1;
-            } else {
-              // Deposit sediment in flat valley
-              const deposit = sediment * 0.4;
-              map[pos] += deposit;
-              sediment -= deposit;
-              break;
+            }
+          }
+          setIterations((it) => it + 1);
+        }
+
+        // Draw Terrain Elevation Profile
+        const dx = w / (len - 1);
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let i = 0; i < len; i++) {
+          const x = i * dx;
+          const y = h - map[i];
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+
+        // Terrain gradient fill in warm ochre tones
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, 'rgba(217, 119, 6, 0.45)');
+        grad.addColorStop(0.5, 'rgba(146, 64, 14, 0.3)');
+        grad.addColorStop(1, 'rgba(26, 24, 22, 0.95)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Terrain surface stroke
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < len; i++) {
+          const x = i * dx;
+          const y = h - map[i];
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // 1-Bit Stippled Bayer Dither Halftone Texture on Hydraulic Sediment Bed
+        const bayer4x4 = [
+          [0, 8, 2, 10],
+          [12, 4, 14, 6],
+          [3, 11, 1, 9],
+          [15, 7, 13, 5],
+        ];
+        ctx.fillStyle = '#d97706';
+        for (let px = 0; px < w; px += 4) {
+          const colIdx = Math.min(len - 1, Math.floor((px / w) * (len - 1)));
+          const surfaceY = h - map[colIdx];
+          for (let py = Math.floor(surfaceY) + 2; py < h; py += 4) {
+            const depthFrac = (py - surfaceY) / Math.max(1, h - surfaceY);
+            const threshold = Math.floor(depthFrac * 16);
+            if (bayer4x4[(py >> 2) % 4][(px >> 2) % 4] < threshold) {
+              ctx.fillRect(px, py, 1.5, 1.5);
             }
           }
         }
-        setIterations((it) => it + 1);
-      }
 
-      // Draw Terrain Elevation Profile
-      const dx = w / (len - 1);
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (let i = 0; i < len; i++) {
-        const x = i * dx;
-        const y = h - map[i];
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(w, h);
-      ctx.closePath();
+        return isSimulating;
+      },
+      { element: canvas }
+    );
 
-      // Terrain gradient fill in warm ochre tones
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, 'rgba(217, 119, 6, 0.45)');
-      grad.addColorStop(0.5, 'rgba(146, 64, 14, 0.3)');
-      grad.addColorStop(1, 'rgba(26, 24, 22, 0.95)');
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // Terrain surface stroke
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i < len; i++) {
-        const x = i * dx;
-        const y = h - map[i];
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // 1-Bit Stippled Bayer Dither Halftone Texture on Hydraulic Sediment Bed
-      const bayer4x4 = [
-        [0, 8, 2, 10],
-        [12, 4, 14, 6],
-        [3, 11, 1, 9],
-        [15, 7, 13, 5],
-      ];
-      ctx.fillStyle = '#d97706';
-      for (let px = 0; px < w; px += 4) {
-        const colIdx = Math.min(len - 1, Math.floor((px / w) * (len - 1)));
-        const surfaceY = h - map[colIdx];
-        for (let py = Math.floor(surfaceY) + 2; py < h; py += 4) {
-          const depthFrac = (py - surfaceY) / Math.max(1, h - surfaceY);
-          const threshold = Math.floor(depthFrac * 16);
-          if (bayer4x4[(py >> 2) % 4][(px >> 2) % 4] < threshold) {
-            ctx.fillRect(px, py, 1.5, 1.5);
-          }
-        }
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
+    return () => handle.unsubscribe();
   }, [isSimulating]);
 
   return (

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { subscribeFrame } from '../../utils/rafScheduler';
 
 export const CustomCursor: React.FC = () => {
   const [enabled, setEnabled] = useState<boolean>(() => {
@@ -47,47 +48,46 @@ export const CustomCursor: React.FC = () => {
       };
     }
 
-    let animationFrameId = 0;
     let lastTarget: HTMLElement | null = null;
     let cachedRect: DOMRect | null = null;
 
-    const render = () => {
-      animationFrameId = 0;
-      if (isOverCanvasRef.current) {
-        if (cursorRef.current) {
-          cursorRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+    const frameHandle = subscribeFrame(
+      'custom-cursor',
+      () => {
+        if (isOverCanvasRef.current) {
+          if (cursorRef.current) {
+            cursorRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+          }
+          return false;
         }
-        return;
-      }
 
-      const targetX = pos.current.targetX + magneticOffset.current.x;
-      const targetY = pos.current.targetY + magneticOffset.current.y;
-      const dx = targetX - pos.current.x;
-      const dy = targetY - pos.current.y;
+        const targetX = pos.current.targetX + magneticOffset.current.x;
+        const targetY = pos.current.targetY + magneticOffset.current.y;
+        const dx = targetX - pos.current.x;
+        const dy = targetY - pos.current.y;
 
-      if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
-        pos.current.x = targetX;
-        pos.current.y = targetY;
-      } else {
-        pos.current.x += dx * 0.28;
-        pos.current.y += dy * 0.28;
-        animationFrameId = requestAnimationFrame(render);
-      }
+        let settled = false;
+        if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+          pos.current.x = targetX;
+          pos.current.y = targetY;
+          settled = true;
+        } else {
+          pos.current.x += dx * 0.28;
+          pos.current.y += dy * 0.28;
+        }
 
-      if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0)`;
-      }
+        if (cursorRef.current) {
+          cursorRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0)`;
+        }
 
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
-      }
-    };
+        if (dotRef.current) {
+          dotRef.current.style.transform = `translate3d(${pos.current.targetX}px, ${pos.current.targetY}px, 0)`;
+        }
 
-    const scheduleRender = () => {
-      if (!animationFrameId) {
-        animationFrameId = requestAnimationFrame(render);
-      }
-    };
+        return !settled;
+      },
+      { active: false }
+    );
 
     const onMouseMove = (e: MouseEvent) => {
       pos.current.targetX = e.clientX;
@@ -95,7 +95,7 @@ export const CustomCursor: React.FC = () => {
 
       const target = e.target as HTMLElement | null;
       if (!target) {
-        scheduleRender();
+        frameHandle.wake();
         return;
       }
 
@@ -144,7 +144,7 @@ export const CustomCursor: React.FC = () => {
         magneticOffset.current = { x: 0, y: 0 };
       }
 
-      scheduleRender();
+      frameHandle.wake();
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
@@ -153,7 +153,7 @@ export const CustomCursor: React.FC = () => {
       window.removeEventListener('mousemove', onMouseMove);
       coarseMedia.removeEventListener('change', updateEnabled);
       motionMedia.removeEventListener('change', updateEnabled);
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      frameHandle.unsubscribe();
     };
   }, []);
 

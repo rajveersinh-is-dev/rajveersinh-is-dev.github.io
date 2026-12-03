@@ -1,10 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { projectsData } from '../../data';
 import type { ProjectEntry } from '../../types/content';
 import { ProjectVisualDemo } from '../visuals/ProjectVisualDemo';
 import { NumLangLoweringWalkthrough } from '../visuals/NumLangLoweringWalkthrough';
-import { NumLangReplEvaluator } from '../visuals/NumLangReplEvaluator';
+import { LazyViewportPanel } from '../common/LazyViewportSection';
+
+const LazyNumLangReplEvaluator = lazy(() =>
+  import('../visuals/NumLangReplEvaluator').then((m) => ({
+    default: m.NumLangReplEvaluator,
+  }))
+);
 import { TiltCard } from '../common/TiltCard';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { AcademicPopover } from '../common/AcademicPopover';
@@ -418,7 +424,9 @@ export const ProjectsSection: React.FC = () => {
                 </div>
               </div>
               <div className="p-4 sm:p-6 bg-paper-bg-base/70">
-                <NumLangReplEvaluator />
+                <LazyViewportPanel label="Loading NumLang Compiler REPL…" minHeightClass="min-h-[280px]">
+                  <LazyNumLangReplEvaluator />
+                </LazyViewportPanel>
               </div>
             </div>
           )}

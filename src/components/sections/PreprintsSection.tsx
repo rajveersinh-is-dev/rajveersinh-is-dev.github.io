@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import { publicationsData } from '../../data';
 import type { PublicationEntry } from '../../types/content';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { AcademicPopover } from '../common/AcademicPopover';
-import { PreprintInspectorModal } from '../visuals/PreprintInspectorModal';
 import { usePreferences } from '../../context';
+
+const LazyPreprintInspectorModal = lazy(() =>
+  import('../visuals/PreprintInspectorModal').then((m) => ({
+    default: m.PreprintInspectorModal,
+  }))
+);
 import { FileText, ExternalLink, Copy, Check, Code, Eye } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 
@@ -285,10 +290,12 @@ export const PreprintsSection: React.FC = () => {
 
         {/* Dual-Pane Scholarly Preprint Inspector Modal */}
         {inspectingPub && (
-          <PreprintInspectorModal
-            publication={inspectingPub}
-            onClose={() => setInspectingPub(null)}
-          />
+          <Suspense fallback={null}>
+            <LazyPreprintInspectorModal
+              publication={inspectingPub}
+              onClose={() => setInspectingPub(null)}
+            />
+          </Suspense>
         )}
       </div>
     </section>

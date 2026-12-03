@@ -1,13 +1,13 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { PreferencesProvider, usePreferences } from './context';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { CustomCursor } from './components/common/CustomCursor';
-import { MathTerminal } from './components/common/MathTerminal';
 import { BlueprintGutter } from './components/common/BlueprintGutter';
 import { DitherTransitionBand } from './components/common/DitherTransitionBand';
+import { LazyViewportSection } from './components/common/LazyViewportSection';
 import { HeroSection } from './components/sections/HeroSection';
 import { AboutSection } from './components/sections/AboutSection';
 import { ResearchInterestsSection } from './components/sections/ResearchInterestsSection';
@@ -16,12 +16,24 @@ import { PreprintsSection } from './components/sections/PreprintsSection';
 import { AchievementsSection } from './components/sections/AchievementsSection';
 import { SkillsLandscapeSection } from './components/sections/SkillsLandscapeSection';
 import { EducationSection } from './components/sections/EducationSection';
-import { ConnectionsGraphSection } from './components/sections/ConnectionsGraphSection';
-import { PlaygroundSection } from './components/sections/PlaygroundSection';
 import { ContactSection } from './components/sections/ContactSection';
 
+const LazyMathTerminal = lazy(() =>
+  import('./components/common/MathTerminal').then((m) => ({ default: m.MathTerminal }))
+);
+const LazyConnectionsGraphSection = lazy(() =>
+  import('./components/sections/ConnectionsGraphSection').then((m) => ({
+    default: m.ConnectionsGraphSection,
+  }))
+);
+const LazyPlaygroundSection = lazy(() =>
+  import('./components/sections/PlaygroundSection').then((m) => ({
+    default: m.PlaygroundSection,
+  }))
+);
+
 const AppContent: React.FC = () => {
-  const { theme } = usePreferences();
+  const { theme, terminalOpen } = usePreferences();
 
   return (
     <div className="min-h-screen bg-bg-void text-text-primary selection:bg-academic-amber/20 selection:text-academic-amber font-serif relative">
@@ -35,8 +47,12 @@ const AppContent: React.FC = () => {
       {/* Custom Magnetic Cursor & Canvas Coordinate Reticle */}
       <CustomCursor />
 
-      {/* Mathematical Terminal (REPL) */}
-      <MathTerminal />
+      {/* Mathematical Terminal (REPL) — lazy mounted when opened */}
+      {terminalOpen && (
+        <Suspense fallback={null}>
+          <LazyMathTerminal />
+        </Suspense>
+      )}
 
       {/* Command Palette Accessible Dialog */}
       <CommandPalette />
@@ -63,9 +79,27 @@ const AppContent: React.FC = () => {
         {/* § 7. Academic Curriculum & Scholarly Milestones (Consolidated Education + Timeline + CV) */}
         <EducationSection />
         <DitherTransitionBand inverted />
-        <ConnectionsGraphSection />
+        <LazyViewportSection
+          id="connections-graph"
+          numeral="10"
+          sectionLabel="§ 10"
+          title="§ 10. Connections Graph"
+          subtitle="Interactive Topological Map of Research Themes, Proofs & Systems"
+          minHeightClass="min-h-[560px]"
+        >
+          <LazyConnectionsGraphSection />
+        </LazyViewportSection>
         <DitherTransitionBand />
-        <PlaygroundSection />
+        <LazyViewportSection
+          id="playground"
+          numeral="11"
+          sectionLabel="§ 11"
+          title="§ 11. The Computational Workbench / Laboratorium Mathematicum"
+          subtitle="Mathematical Visual Playground — Continuous Chaos, Cellular Automata, Complex Dynamics & Simplicial Homology"
+          minHeightClass="min-h-[600px]"
+        >
+          <LazyPlaygroundSection />
+        </LazyViewportSection>
         <DitherTransitionBand inverted />
         <ContactSection />
       </main>

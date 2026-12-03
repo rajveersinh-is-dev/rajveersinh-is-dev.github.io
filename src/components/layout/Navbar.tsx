@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
 import { downloadPdfCv } from '../../utils/generatePdfCv';
+import { subscribeScroll } from '../../utils/rafScheduler';
 import {
   Menu,
   X,
@@ -46,7 +47,6 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('about');
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const scrolledRef = useRef(false);
   const activeSectionRef = useRef('about');
   const [showCmdHint, setShowCmdHint] = useState<boolean>(() => {
@@ -68,7 +68,6 @@ export const Navbar: React.FC = () => {
   }, [showCmdHint]);
 
   useEffect(() => {
-    let rafId = 0;
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     let cachedMaxScroll = 1;
     let cachedSections: { id: string; top: number }[] = [];
@@ -90,7 +89,6 @@ export const Navbar: React.FC = () => {
     };
 
     const updateOnScroll = () => {
-      rafId = 0;
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const nextScrolled = scrollY > 20;
       if (nextScrolled !== scrolledRef.current) {
@@ -99,9 +97,7 @@ export const Navbar: React.FC = () => {
       }
 
       const progress = Math.min(1, Math.max(0, scrollY / cachedMaxScroll));
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
-      }
+      document.documentElement.style.setProperty('--scroll-progress', progress.toFixed(4));
 
       const scrollPosition = scrollY + 140;
       let currentSection = cachedSections[0]?.id || 'about';
@@ -116,12 +112,6 @@ export const Navbar: React.FC = () => {
       }
     };
 
-    const handleScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateOnScroll);
-      }
-    };
-
     const handleResize = () => {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
@@ -133,7 +123,7 @@ export const Navbar: React.FC = () => {
     measureLayout();
     updateOnScroll();
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    const unsubscribeScroll = subscribeScroll(updateOnScroll);
     window.addEventListener('resize', handleResize, { passive: true });
 
     let resizeObserver: ResizeObserver | null = null;
@@ -143,9 +133,8 @@ export const Navbar: React.FC = () => {
     }
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      unsubscribeScroll();
       window.removeEventListener('resize', handleResize);
-      if (rafId) window.cancelAnimationFrame(rafId);
       if (resizeTimer) clearTimeout(resizeTimer);
       if (resizeObserver) resizeObserver.disconnect();
     };
@@ -195,7 +184,12 @@ export const Navbar: React.FC = () => {
                 <a
                   key={link.href}
                   href={link.href}
-                  onClick={() => playClick(850)}
+                  onClick={() => {
+                    playClick(850);
+                    window.dispatchEvent(
+                      new CustomEvent('rvp:navigate-section', { detail: { id: link.href.slice(1) } })
+                    );
+                  }}
                   className={`px-2 py-1 text-xs font-serif transition-colors rounded-xs relative cursor-pointer ${
                     isActive
                       ? 'text-ink-primary font-bold'
@@ -483,9 +477,8 @@ export const Navbar: React.FC = () => {
       {/* Real-time reading scroll progress spine at bottom edge of header */}
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-paper-border-subtle/40 overflow-hidden pointer-events-none">
         <div
-          ref={progressBarRef}
           className="w-full h-full bg-academic-amber origin-left will-change-transform shadow-[0_0_8px_rgba(245,158,11,0.7)]"
-          style={{ transform: 'scaleX(0)' }}
+          style={{ transform: 'scaleX(var(--scroll-progress, 0))' }}
         />
       </div>
     </header>

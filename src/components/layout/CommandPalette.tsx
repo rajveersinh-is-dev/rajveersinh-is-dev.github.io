@@ -53,6 +53,7 @@ export const CommandPalette: React.FC = () => {
 
   const navigateToSection = useCallback((sectionId: string) => {
     setCommandPaletteOpen(false);
+    window.dispatchEvent(new CustomEvent('rvp:navigate-section', { detail: { id: sectionId } }));
     const el = document.getElementById(sectionId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });

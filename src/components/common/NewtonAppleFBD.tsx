@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePreferences } from '../../context';
 import { audioService } from '../../utils/audioFeedback';
+import { subscribeFrame } from '../../utils/rafScheduler';
 
 interface NewtonAppleFBDProps {
   onDismiss: () => void;
@@ -64,7 +65,6 @@ export const NewtonAppleFBD: React.FC<NewtonAppleFBDProps> = ({ onDismiss, initi
   const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragSamplesRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
   const lastTimeRef = useRef<number>(0);
-  const rafIdRef = useRef<number | null>(null);
 
   // Direct GPU DOM update helper
   const updateDOM = useCallback(() => {
@@ -153,11 +153,11 @@ export const NewtonAppleFBD: React.FC<NewtonAppleFBDProps> = ({ onDismiss, initi
     audioService.playEasterEggChime();
   }, []);
 
-  // Main physics loop: 60/120fps with zero React state thrashing
+  // Main physics loop via shared rAF scheduler with zero React state thrashing
   useEffect(() => {
     lastTimeRef.current = performance.now();
 
-    const loop = (now: number) => {
+    const handle = subscribeFrame('newton-apple-fbd', (_dtMs, now) => {
       if (lastTimeRef.current === 0) lastTimeRef.current = now;
       const dt = Math.min(0.033, Math.max(0.001, (now - lastTimeRef.current) / 1000));
       lastTimeRef.current = now;
@@ -220,7 +220,7 @@ export const NewtonAppleFBD: React.FC<NewtonAppleFBDProps> = ({ onDismiss, initi
             setTimeout(() => {
               onDismiss();
             }, 600);
-            return;
+            return false;
           }
         }
 
@@ -231,16 +231,10 @@ export const NewtonAppleFBD: React.FC<NewtonAppleFBDProps> = ({ onDismiss, initi
 
         updateDOM();
       }
+      return true;
+    });
 
-      rafIdRef.current = requestAnimationFrame(loop);
-    };
-
-    rafIdRef.current = requestAnimationFrame(loop);
-    return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
-    };
+    return () => handle.unsubscribe();
   }, [onDismiss, updateDOM]);
 
   // Pointer drag handlers: butter-smooth direct tracking

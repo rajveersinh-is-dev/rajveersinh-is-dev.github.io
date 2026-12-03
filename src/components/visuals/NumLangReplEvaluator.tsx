@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { usePreferences } from '../../context';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { scheduleOnce } from '../../utils/rafScheduler';
 import {
   Play,
   Pause,
@@ -484,7 +485,7 @@ export const NumLangReplEvaluator: React.FC<{ compact?: boolean }> = ({ compact:
   // Measure in-process execution timing preceded by at least 5 discarded warmup runs (Rule 2)
   useEffect(() => {
     let active = true;
-    const rafId = requestAnimationFrame(() => {
+    const cancel = scheduleOnce(() => {
       if (!active) return;
 
       // Discard at least 5 warmup runs to comply with Rule 2
@@ -504,7 +505,7 @@ export const NumLangReplEvaluator: React.FC<{ compact?: boolean }> = ({ compact:
 
     return () => {
       active = false;
-      cancelAnimationFrame(rafId);
+      cancel();
     };
   }, [computeCurrentSteps]);
 

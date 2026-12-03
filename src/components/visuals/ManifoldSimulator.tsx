@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
 import { RotateCcw, Play, Pause, Eye } from 'lucide-react';
+import { subscribeFrame } from '../../utils/rafScheduler';
 
 export type ManifoldType = 'clifford' | 'klein' | 'calabi-yau';
 
@@ -80,15 +81,16 @@ export const ManifoldSimulator: React.FC = () => {
   // Continuous auto-rotation when not dragging
   useEffect(() => {
     if (!isRotating) return;
-    let animId: number;
-    const spin = () => {
-      if (!isDraggingRef.current) {
-        setRotY((prev) => (prev + 0.006) % (Math.PI * 2));
-      }
-      animId = requestAnimationFrame(spin);
-    };
-    animId = requestAnimationFrame(spin);
-    return () => cancelAnimationFrame(animId);
+    const handle = subscribeFrame(
+      'manifold-simulator',
+      () => {
+        if (!isDraggingRef.current) {
+          setRotY((prev) => (prev + 0.006) % (Math.PI * 2));
+        }
+      },
+      { element: canvasRef.current }
+    );
+    return () => handle.unsubscribe();
   }, [isRotating]);
 
   // Compute 3D coordinates for (u, v) based on surface equations

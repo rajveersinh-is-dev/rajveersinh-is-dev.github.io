@@ -3,6 +3,7 @@ import {
   computeNeedleProgress,
   getMeasuredSections,
 } from '../../utils/vernierRail';
+import { scheduleOnce, subscribeScroll } from '../../utils/rafScheduler';
 
 interface BlueprintGutterProps {
   side: 'left' | 'right';
@@ -22,7 +23,6 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
   const badgeTextRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    let rafId = 0;
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     let maxScroll = 1;
     let cachedTicks = getMeasuredSections();
@@ -45,7 +45,6 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     };
 
     const updateScrollMetrics = () => {
-      rafId = 0;
       if (typeof window === 'undefined') return;
 
       const y = Math.max(0, window.scrollY || window.pageYOffset || 0);
@@ -78,12 +77,6 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
       }
     };
 
-    const handleScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateScrollMetrics);
-      }
-    };
-
     const handleResizeOrMutation = () => {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
@@ -92,13 +85,13 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
       }, 100);
     };
 
-    // Defer initial calculation to next animation frame to prevent cascading render warning
-    const initRaf = window.requestAnimationFrame(() => {
+    // Defer initial calculation via shared scheduler
+    const cancelInit = scheduleOnce(() => {
       measureLayout();
       updateScrollMetrics();
     });
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    const unsubscribeScroll = subscribeScroll(updateScrollMetrics);
     window.addEventListener('resize', handleResizeOrMutation, { passive: true });
 
     // Observe body mutations/resizes (dynamic content, font load, accordions)
@@ -109,10 +102,9 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     }
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      unsubscribeScroll();
       window.removeEventListener('resize', handleResizeOrMutation);
-      window.cancelAnimationFrame(initRaf);
-      if (rafId) window.cancelAnimationFrame(rafId);
+      cancelInit();
       if (resizeTimer) clearTimeout(resizeTimer);
       if (resizeObserver) {
         resizeObserver.disconnect();

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
 
 export type VisualMode = 'ascii-field' | 'dither-distortion' | 'hidden-structures' | 'hybrid';
 
@@ -59,7 +60,6 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
-  const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,30 +68,14 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     return () => media.removeEventListener('change', listener);
   }, []);
 
-  // Intersection observer to stop animation when not in viewport
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !isVisible) return;
+    if (!canvas) return;
 
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    let animationFrameId = 0;
-    let isLoopRunning = false;
+    let frameHandle: FrameHandle | null = null;
     let width = 0;
     let height = 0;
     let cols = 0;
@@ -201,8 +185,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
 
     let time = 0;
 
-    const render = () => {
-      animationFrameId = 0;
+    const renderFrame = () => {
       time += 0.02;
 
       // Mouse position smoothing with spring velocity tracking
@@ -406,7 +389,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
         }
       }
 
-      // Keep running continuously for animated fields, or on-demand when pointer settles in static hidden-structures mode
+      // Pause automatically when static hidden-structures field settles
       const needsMoreFrames =
         mode !== 'hidden-structures' ||
         m.isInteracting ||
@@ -414,35 +397,28 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
         Math.abs(m.vx) > 0.05 ||
         Math.abs(m.vy) > 0.05;
 
-      if (!prefersReducedMotion && needsMoreFrames) {
-        isLoopRunning = true;
-        animationFrameId = requestAnimationFrame(render);
-      } else {
-        isLoopRunning = false;
-      }
+      return !prefersReducedMotion && needsMoreFrames;
     };
-
-    const startRender = () => {
-      if (!isLoopRunning && !prefersReducedMotion) {
-        isLoopRunning = true;
-        animationFrameId = requestAnimationFrame(render);
-      }
-    };
-    wakeRenderRef.current = startRender;
 
     if (prefersReducedMotion) {
-      render();
+      renderFrame();
+      wakeRenderRef.current = null;
     } else {
-      startRender();
+      // Paint initial static state immediately and subscribe to shared rAF scheduler
+      renderFrame();
+      frameHandle = subscribeFrame(`ascii-dither-${mode}`, renderFrame, {
+        element: containerRef.current,
+        active: true,
+      });
+      wakeRenderRef.current = () => frameHandle?.wake();
     }
 
     return () => {
       wakeRenderRef.current = null;
-      isLoopRunning = false;
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      frameHandle?.unsubscribe();
       resizeObserver.disconnect();
     };
-  }, [mode, density, opacity, interactive, prefersReducedMotion, isVisible]);
+  }, [mode, density, opacity, interactive, prefersReducedMotion]);
 
   // Pointer event handlers with smooth tracking
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
