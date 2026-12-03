@@ -357,7 +357,7 @@ export const CommandPalette: React.FC = () => {
       onKeyDown={handleKeyDown}
     >
       <div
-        className="w-full max-w-2xl my-auto sm:my-0 bg-paper-bg-subtle border-2 border-paper-border-strong rounded shadow-2xl overflow-hidden flex flex-col max-h-[80vh] sm:max-h-[75vh] max-h-[80dvh] sm:max-h-[75dvh]"
+        className="w-full max-w-2xl my-auto sm:my-0 bg-paper-bg-subtle border-2 border-paper-border-strong rounded shadow-2xl overflow-hidden flex flex-col max-h-[80vh] sm:max-h-[75vh] max-h-[80dvh] sm:max-h-[75dvh] animate-modal-reveal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Masthead Concordance Title Strip */}

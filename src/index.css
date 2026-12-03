@@ -73,6 +73,10 @@
     --accent-orange: var(--academic-seal);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--paper-bg-base);
     color: var(--ink-primary);
@@ -82,6 +86,26 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 350ms cubic-bezier(0.16, 1, 0.3, 1), color 350ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  section,
+  header,
+  footer,
+  nav,
+  article,
+  aside,
+  .theorem-box,
+  .math-display {
+    transition: background-color 350ms cubic-bezier(0.16, 1, 0.3, 1), border-color 350ms cubic-bezier(0.16, 1, 0.3, 1), color 250ms ease-out;
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease, opacity 250ms ease;
   }
 
   /* Archival Scrollbars */
@@ -99,6 +123,37 @@
   ::-webkit-scrollbar-thumb:hover {
     background: var(--ink-muted);
   }
+}
+
+/* Fluid modal & drawer entrance animations */
+@keyframes modalReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes panelSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-modal-reveal {
+  animation: modalReveal 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-panel-slide {
+  animation: panelSlideDown 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Reduced motion preference */

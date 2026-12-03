@@ -142,7 +142,7 @@ export const HeroSection: React.FC = () => {
               <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
               <div aria-hidden="true">
                 <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-2 pb-1">
-                  <span className="block text-[2.75rem] min-[400px]:text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black leading-none tracking-tight">
+                  <span className="block text-[clamp(1.85rem,7.8vw,6.5rem)] whitespace-nowrap font-black leading-none tracking-tight">
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
                       const isOrange = orangeLetters.has(id);
@@ -153,7 +153,7 @@ export const HeroSection: React.FC = () => {
                         <span
                           key={id}
                           onClick={() => toggleLetterOrange(id, i, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-200 ease-out origin-bottom hover:-translate-y-2.5 hover:scale-115 sm:hover:scale-120 hover:z-30 relative active:scale-95 ${
+                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-2.5 hover:scale-115 sm:hover:scale-120 hover:z-30 relative active:scale-95 ${
                             isHighlighted
                               ? `text-orange-500 dark:text-[#ff6600] font-black ${isHyperbolic ? 'font-serif italic' : ''}`
                               : 'text-ink-primary hover:text-ink-primary hover:drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]'
@@ -195,7 +195,7 @@ export const HeroSection: React.FC = () => {
                         <span
                           key={id}
                           onClick={() => toggleLetterOrange(id, noteIndex, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-200 ease-out origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
+                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
                             isOrange
                               ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
                               : 'text-ink-muted hover:text-ink-primary'
@@ -222,7 +222,7 @@ export const HeroSection: React.FC = () => {
                         <span
                           key={id}
                           onClick={() => toggleLetterOrange(id, noteIndex, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-200 ease-out origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
+                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
                             isOrange
                               ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
                               : 'text-ink-muted hover:text-ink-primary'

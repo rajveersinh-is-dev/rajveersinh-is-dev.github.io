@@ -344,7 +344,7 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Journal Index Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-paper-border-strong bg-paper-bg-base/95 px-4 pt-3 pb-6 space-y-3 shadow-lg">
+        <div className="lg:hidden border-b border-paper-border-strong bg-paper-bg-base/95 px-4 pt-3 pb-6 space-y-3 shadow-lg animate-panel-slide">
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile Journal Navigation">
             {navLinks.map((link) => {
               const isActive = activeSection === link.href.slice(1);
