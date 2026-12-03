@@ -14,7 +14,8 @@ import {
   EyeOff,
   Volume2,
   VolumeX,
-  Terminal as TerminalIcon
+  Terminal as TerminalIcon,
+  PauseCircle
 } from 'lucide-react';
 
 const DEFAULT_DOCUMENT_TITLE =
@@ -44,6 +45,8 @@ export const Navbar: React.FC = () => {
     cycleTheme,
     soundEnabled,
     toggleSound,
+    calmMode,
+    toggleCalmMode,
     toggleTerminal,
     playClick
   } = usePreferences();
@@ -348,6 +351,23 @@ export const Navbar: React.FC = () => {
               {visualEffectsEnabled ? <Eye className="w-4 h-4 text-ink-secondary" /> : <EyeOff className="w-4 h-4" />}
             </button>
 
+            {/* Calm Mode Toggle */}
+            <button
+              onClick={toggleCalmMode}
+              data-testid="navbar-calm-toggle"
+              aria-pressed={calmMode}
+              aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
+              className={`p-1.5 px-2 rounded-xs border text-xs font-mono flex items-center space-x-1 transition-colors cursor-pointer ${
+                calmMode
+                  ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold'
+                  : 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-secondary hover:text-ink-primary'
+              }`}
+              title={calmMode ? 'Calm Mode Active — Click to restore fluid motion' : 'Enable Calm Mode (reduces motion, grain, glow & parallax)'}
+            >
+              <PauseCircle className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline text-[11px]">Calm</span>
+            </button>
+
             {/* Academic Dossier / CV Vector PDF Download */}
             <MagneticButton>
               <a
@@ -493,6 +513,20 @@ export const Navbar: React.FC = () => {
               >
                 {visualEffectsEnabled ? <Eye className="w-3.5 h-3.5 text-academic-amber" /> : <EyeOff className="w-3.5 h-3.5 text-ink-muted" />}
                 <span>{visualEffectsEnabled ? 'Dynamics Active' : 'Dynamics Paused'}</span>
+              </button>
+
+              <button
+                onClick={toggleCalmMode}
+                aria-pressed={calmMode}
+                aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
+                className={`flex items-center space-x-1.5 py-1 px-2 rounded-xs border cursor-pointer ${
+                  calmMode
+                    ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold'
+                    : 'bg-paper-bg-subtle border-paper-border-subtle text-ink-muted'
+                }`}
+              >
+                <PauseCircle className="w-3.5 h-3.5" />
+                <span>{calmMode ? 'Calm On' : 'Calm Off'}</span>
               </button>
             </div>
           </div>

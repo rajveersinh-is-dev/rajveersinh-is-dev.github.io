@@ -1,10 +1,14 @@
 // Service Worker for Offline-First Mathematical Portfolio
-const CACHE_NAME = 'rvp-math-v3.0.0';
+const CACHE_NAME = 'rvp-math-v3.1.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './favicon.svg'
+  './favicon.svg',
+  './fonts/newsreader-latin-wght-normal.woff2',
+  './fonts/newsreader-latin-wght-italic.woff2',
+  './fonts/jetbrains-mono-latin-wght-normal.woff2',
+  /* __PRECACHE_CHUNKS__ */
 ];
 
 self.addEventListener('install', (event) => {

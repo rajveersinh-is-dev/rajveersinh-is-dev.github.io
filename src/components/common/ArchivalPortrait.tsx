@@ -207,6 +207,8 @@ export const ArchivalPortrait: React.FC<{ className?: string }> = ({ className =
               <img
                 src={portraitImg}
                 alt="Photograph of Rajveersinh Vishal Pardeshi"
+                loading="lazy"
+                decoding="async"
                 className={`w-full h-full object-cover transition-all duration-300 ${
                   isAmber
                     ? 'contrast-125 brightness-95 grayscale sepia hue-rotate-[5deg] saturate-[300%]'

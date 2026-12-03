@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
+import { usePreferences } from '../../context';
 
 export type VisualMode = 'ascii-field' | 'dither-distortion' | 'hidden-structures' | 'hybrid';
 
@@ -40,6 +41,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wakeRenderRef = useRef<(() => void) | null>(null);
+  const { calmMode } = usePreferences();
 
   // Interaction tracking with fluid trail buffer
   const mouseRef = useRef({
@@ -67,6 +69,8 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     media.addEventListener('change', listener);
     return () => media.removeEventListener('change', listener);
   }, []);
+
+  const staticMotion = prefersReducedMotion || calmMode;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -397,10 +401,10 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
         Math.abs(m.vx) > 0.05 ||
         Math.abs(m.vy) > 0.05;
 
-      return !prefersReducedMotion && needsMoreFrames;
+      return !staticMotion && needsMoreFrames;
     };
 
-    if (prefersReducedMotion) {
+    if (staticMotion) {
       renderFrame();
       wakeRenderRef.current = null;
     } else {
@@ -418,7 +422,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       frameHandle?.unsubscribe();
       resizeObserver.disconnect();
     };
-  }, [mode, density, opacity, interactive, prefersReducedMotion]);
+  }, [mode, density, opacity, interactive, staticMotion]);
 
   // Pointer event handlers with smooth tracking
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

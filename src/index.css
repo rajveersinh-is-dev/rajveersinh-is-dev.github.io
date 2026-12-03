@@ -80,7 +80,7 @@
   body {
     background-color: var(--paper-bg-base);
     color: var(--ink-primary);
-    font-family: "Computer Modern", "Latin Modern Roman", Charter, "Bitstream Charter", "STIX Two Text", Garamond, "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
+    font-family: "Newsreader Variable", "Computer Modern", "Latin Modern Roman", Charter, "Bitstream Charter", "STIX Two Text", Garamond, "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
     overflow-x: hidden;
     line-height: 1.65;
     text-rendering: optimizeLegibility;
@@ -523,15 +523,15 @@ html.vt-theme-wipe::view-transition-new(root) {
 }
 
 .font-serif {
-  font-family: "Computer Modern", "Latin Modern Roman", Charter, "Bitstream Charter", "STIX Two Text", Garamond, "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
+  font-family: "Newsreader Variable", "Computer Modern", "Latin Modern Roman", Charter, "Bitstream Charter", "STIX Two Text", Garamond, "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
 }
 
 .font-mono {
-  font-family: "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .font-code {
-  font-family: "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Subtle Mathematical Coordinate Grid for Figures */

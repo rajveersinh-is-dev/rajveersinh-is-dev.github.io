@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rajveersinh-is-dev.github.io/sitemap.xml

@@ -100,6 +100,7 @@ export default {
       },
       fontFamily: {
         serif: [
+          '"Newsreader Variable"',
           '"Computer Modern"',
           '"Latin Modern Roman"',
           'Charter',
@@ -120,6 +121,7 @@ export default {
           'serif',
         ],
         mono: [
+          '"JetBrains Mono Variable"',
           '"JetBrains Mono"',
           '"Fira Code"',
           '"Iosevka"',

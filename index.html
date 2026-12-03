@@ -11,6 +11,61 @@
     <meta name="author" content="Rajveersinh Vishal Pardeshi" />
     <meta name="theme-color" content="#121110" />
     <link rel="manifest" href="./manifest.json" />
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/newsreader-latin-wght-normal.woff2" crossorigin />
+
+    <!-- Self-Hosted Variable Fonts (SIL Open Font License 1.1) -->
+    <style>
+      @font-face {
+        font-family: "Newsreader Variable";
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url("./fonts/newsreader-latin-wght-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Newsreader Variable";
+        font-style: italic;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url("./fonts/newsreader-latin-wght-italic.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "JetBrains Mono Variable";
+        font-style: normal;
+        font-weight: 100 800;
+        font-display: swap;
+        src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+      }
+    </style>
+
+    <!-- Structured Data (JSON-LD Person Schema) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Rajveersinh Vishal Pardeshi",
+        "alternateName": "R. V. Pardeshi",
+        "description": "Independent mathematical researcher focusing on extremal combinatorics, computational geometry, persistent homology, and formal verification in Lean 4.",
+        "url": "https://rajveersinh-is-dev.github.io/",
+        "email": "mailto:rajveer28dec@gmail.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Pune",
+          "addressRegion": "Maharashtra",
+          "addressCountry": "IN"
+        },
+        "affiliation": {
+          "@type": "CollegeOrUniversity",
+          "name": "Indian Institute of Technology Madras"
+        },
+        "sameAs": [
+          "https://github.com/rajveersinh-is-dev",
+          "https://www.linkedin.com/in/rajveer-pardeshi-6bb944401/",
+          "https://orcid.org/0009-0004-7838-4064",
+          "https://www.kaggle.com/rajveerpardeshi"
+        ]
+      }
+    </script>
 
     <!-- Open Graph / Scholarly Bibliographic Metadata -->
     <meta property="og:type" content="website" />
@@ -50,7 +105,7 @@
       }
     </style>
 
-    <!-- Theme Preference Restoration (Zero Remote Dependencies) -->
+    <!-- Theme & Calm Mode Preference Restoration (Zero Flash, Zero Remote Dependencies) -->
     <script>
       (function () {
         try {
@@ -65,6 +120,13 @@
           } else {
             document.documentElement.classList.add('dark');
             document.documentElement.classList.remove('reading-mode');
+          }
+
+          const calmStored = localStorage.getItem('rvp_calm_mode');
+          const prefersReduced =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (calmStored === 'true' || (calmStored === null && prefersReduced)) {
+            document.documentElement.classList.add('calm-mode');
           }
         } catch (e) {}
       })();
