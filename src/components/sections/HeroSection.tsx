@@ -348,7 +348,7 @@ export const HeroSection: React.FC = () => {
                         onPointerEnter={handleWordPointerEnter(1)}
                         onPointerMove={handleWordPointerMove(1)}
                         onPointerLeave={handleWordPointerLeave}
-                        className="hero-word font-display block text-[clamp(2.55rem,9vw,5.75rem)] lg:text-[clamp(3.35rem,6.2vw,6.15rem)] whitespace-nowrap font-normal leading-[0.88] tracking-[0.015em]"
+                        className="hero-word font-display block text-[clamp(2.15rem,7.2vw,4.95rem)] lg:text-[clamp(2.75rem,5.2vw,5.2rem)] whitespace-nowrap font-extrabold leading-[0.88] tracking-[-0.015em]"
                       >
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
@@ -363,7 +363,7 @@ export const HeroSection: React.FC = () => {
                           onClick={() => toggleLetterOrange(id, i, char)}
                           className={`hero-letter inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2.5 hover:scale-125 hover:z-30 relative active:scale-95 ${
                             isHighlighted
-                              ? `text-orange-500 dark:text-[#ff6600] font-normal ${isHyperbolic ? 'font-display italic' : ''}`
+                              ? `text-orange-500 dark:text-[#ff6600] font-extrabold ${isHyperbolic ? 'font-display italic' : ''}`
                               : 'text-ink-primary hover:text-ink-primary'
                           }`}
                           style={{
@@ -394,7 +394,7 @@ export const HeroSection: React.FC = () => {
                     onPointerEnter={handleWordPointerEnter(2)}
                     onPointerMove={handleWordPointerMove(2)}
                     onPointerLeave={handleWordPointerLeave}
-                    className="hero-word font-display block text-[clamp(1.45rem,4.2vw,3.15rem)] font-normal text-ink-secondary sm:translate-x-8 md:translate-x-12 mt-2 sm:mt-3 tracking-[0.14em]"
+                    className="hero-word font-display block text-[clamp(1.35rem,3.8vw,2.85rem)] font-bold text-ink-secondary sm:translate-x-8 md:translate-x-12 mt-2 sm:mt-3 tracking-[0.12em]"
                   >
                     {[
                       { word: SECOND_NAME_VISHAL, prefix: 'second-v', offset: 13 },
@@ -414,7 +414,7 @@ export const HeroSection: React.FC = () => {
                               onClick={() => toggleLetterOrange(id, offset + i, char)}
                               className={`hero-letter hero-letter--sub inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2 hover:scale-125 hover:z-30 relative active:scale-95 ${
                                 isOrange
-                                  ? 'text-orange-500 dark:text-[#ff6600] font-normal'
+                                  ? 'text-orange-500 dark:text-[#ff6600] font-extrabold'
                                   : 'text-ink-secondary hover:text-ink-primary'
                               }`}
                               style={{

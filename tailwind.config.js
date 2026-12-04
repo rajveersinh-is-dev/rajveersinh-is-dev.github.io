@@ -100,7 +100,7 @@ export default {
       },
       fontFamily: {
         display: [
-          '"Instrument Serif"',
+          '"Bodoni Moda"',
           '"Newsreader Variable"',
           '"Computer Modern"',
           'Georgia',
