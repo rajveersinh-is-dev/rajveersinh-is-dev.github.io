@@ -176,7 +176,7 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
         const threshold = BAYER_4X4[row & 3][col & 3] / 16;
 
         const wave = !staticMotion && p.hovering ? Math.sin(s.x * 0.03 + s.y * 0.03 + phase) * 0.08 : 0;
-        const density = s.lum * 0.65 + s.alpha * 0.35 + wave;
+        const density = s.alpha * (0.48 + (1 - s.lum) * 0.52) + wave;
 
         if (density > threshold) {
           const dist = p.hovering ? Math.hypot(s.x - p.x, s.y - p.y) : 999;
@@ -233,6 +233,14 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
     frameHandleRef.current?.wake();
   };
 
+  const statusLabel = calmMode
+    ? 'CALM MODE'
+    : prefersReducedMotion
+    ? 'REDUCED MOTION'
+    : !visualEffectsEnabled
+    ? 'PAUSED'
+    : 'INTERACTIVE';
+
   return (
     <div
       ref={containerRef}
@@ -241,17 +249,17 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
       className={`relative inline-flex flex-col items-center justify-center rounded border border-paper-border-strong bg-paper-bg-subtle/75 p-3 shadow-sm select-none ${className}`}
     >
       <div className="w-full flex items-center justify-between text-[9px] font-mono text-ink-muted pb-1.5 border-b border-paper-border-subtle mb-2">
-        <span className="text-academic-amber font-semibold">FIG. 00 • MANIFOLD STACK</span>
+        <span className="text-academic-amber font-semibold">FIG. 00 • DUAL-PLANE SCHEMATIC</span>
         <span>BAYER 4×4</span>
       </div>
       <canvas
         ref={canvasRef}
-        aria-label="Interactive Bayer-dithered topological manifold visualization"
+        aria-label="Interactive Bayer-dithered dual-plane schematic visualization"
         className="block rounded-xs"
       />
       <div className="w-full flex items-center justify-between text-[9px] font-mono text-ink-dim pt-1.5 border-t border-paper-border-subtle mt-2">
-        <span>H*(K, ∂)</span>
-        <span>{staticMotion ? 'STATIC' : 'INTERACTIVE'}</span>
+        <span>ORDERED DITHER</span>
+        <span>{statusLabel}</span>
       </div>
     </div>
   );

@@ -85,13 +85,17 @@ export const Navbar: React.FC = () => {
         1
       );
       const winHeight = window.innerHeight || 1;
+      const currentScrollY = window.scrollY || window.pageYOffset || 0;
       cachedMaxScroll = Math.max(1, docHeight - winHeight);
       cachedSections = NAV_LINKS
         .map((l) => {
           const el = document.getElementById(l.href.slice(1));
-          return el ? { id: l.href.slice(1), top: el.offsetTop } : null;
+          if (!el) return null;
+          const docTop = Math.round(el.getBoundingClientRect().top + currentScrollY);
+          return { id: l.href.slice(1), top: docTop };
         })
-        .filter((item): item is { id: string; top: number } => item !== null);
+        .filter((item): item is { id: string; top: number } => item !== null)
+        .sort((a, b) => a.top - b.top);
     };
 
     const updateOnScroll = () => {
@@ -172,34 +176,34 @@ export const Navbar: React.FC = () => {
           : 'bg-paper-bg-base/90 border-b border-paper-border-subtle py-2.5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6">
+        <div className="flex items-center justify-between gap-2">
           {/* Scholarly Monogram & Masthead Identity */}
           <a
             href="#hero"
             onClick={() => playClick(800)}
-            className="flex items-center space-x-2.5 text-ink-primary hover:text-ink-primary transition-colors group cursor-pointer"
+            className="flex items-center space-x-2 text-ink-primary hover:text-ink-primary transition-colors group cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <div className="w-8 h-8 rounded-xs border border-paper-border-strong bg-paper-bg-subtle flex items-center justify-center font-serif text-sm text-academic-seal font-bold shadow-xs transition-colors">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xs border border-paper-border-strong bg-paper-bg-subtle flex items-center justify-center font-serif text-sm text-academic-seal font-bold shadow-xs transition-colors shrink-0">
               ∇
             </div>
             <div className="flex flex-col">
               <div className="flex items-center space-x-1.5">
-                <span className="font-serif text-xs sm:text-sm font-bold tracking-wider text-ink-primary uppercase">
+                <span className="font-serif text-xs sm:text-sm font-bold tracking-wider text-ink-primary uppercase whitespace-nowrap">
                   Pardeshi Archive
                 </span>
-                <span className="text-[10px] font-mono px-1 py-0.2 rounded-xs border border-paper-border-subtle text-ink-muted hidden md:inline">
+                <span className="text-[10px] font-mono px-1 py-0.2 rounded-xs border border-paper-border-subtle text-ink-muted hidden 2xl:inline whitespace-nowrap">
                   VOL. I
                 </span>
               </div>
-              <span className="text-[10px] text-ink-muted font-serif tracking-normal hidden sm:inline">
+              <span className="text-[10px] text-ink-muted font-serif tracking-normal hidden 2xl:inline whitespace-nowrap">
                 R. V. Pardeshi • Mathematical Research
               </span>
             </div>
           </a>
 
           {/* Editorial Section Index Links (Desktop) */}
-          <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1" aria-label="Journal Sections Navigation">
+          <nav className="hidden lg:flex items-center space-x-0.5 min-w-0" aria-label="Journal Sections Navigation">
             {navLinks.map((link) => {
               const isActive = activeSection === link.href.slice(1);
               return (
@@ -212,7 +216,7 @@ export const Navbar: React.FC = () => {
                       new CustomEvent('rvp:navigate-section', { detail: { id: link.href.slice(1) } })
                     );
                   }}
-                  className={`px-2 py-1 text-xs font-serif transition-colors rounded-xs relative cursor-pointer ${
+                  className={`px-1.5 xl:px-2 py-1 text-[11px] xl:text-xs font-serif transition-colors rounded-xs relative cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'text-ink-primary font-bold'
                       : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-subtle'
@@ -229,16 +233,16 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Masthead Instrument Controls & Actions */}
-          <div className="hidden lg:flex items-center space-x-1.5">
+          <div className="hidden lg:flex items-center space-x-1 shrink-0 whitespace-nowrap">
             {/* Mathematical Terminal (REPL) Launcher */}
             <button
               onClick={toggleTerminal}
               aria-label="Open Mathematical Terminal"
-              className="px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-academic-amber text-xs font-mono text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
+              className="px-1.5 xl:px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-academic-amber text-xs font-mono text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
               title="Mathematical Terminal / REPL (` or Ctrl+\)"
             >
               <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-              <span className="hidden xl:inline">REPL</span>
+              <span className="hidden 2xl:inline">REPL</span>
               <kbd className="text-[9px] font-mono bg-paper-bg-elevated px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
                 `
               </kbd>
@@ -249,11 +253,11 @@ export const Navbar: React.FC = () => {
               <button
                 onClick={toggleCommandPalette}
                 aria-label="Open Command Palette"
-                className="px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-paper-border-strong text-xs font-serif text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
+                className="px-1.5 xl:px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-paper-border-strong text-xs font-serif text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
                 title="Search Index & Concordance (Ctrl+K)"
               >
                 <Command className="w-3.5 h-3.5 text-ink-muted" />
-                <span className="font-serif hidden xl:inline">Index</span>
+                <span className="font-serif hidden 2xl:inline">Index</span>
                 <kbd className="text-[10px] font-mono bg-paper-bg-elevated px-1 py-0.2 rounded-xs border border-paper-border-subtle text-ink-muted">
                   {isMac ? '⌘K' : 'Ctrl+K'}
                 </kbd>
@@ -320,17 +324,17 @@ export const Navbar: React.FC = () => {
                 {theme === 'paper' ? (
                   <>
                     <Sun className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden xl:inline text-[11px] font-serif">Paper</span>
+                    <span className="hidden 2xl:inline text-[11px] font-serif">Paper</span>
                   </>
                 ) : theme === 'amber-crt' ? (
                   <>
                     <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden xl:inline text-[11px] font-serif">Amber CRT</span>
+                    <span className="hidden 2xl:inline text-[11px] font-serif">Amber CRT</span>
                   </>
                 ) : (
                   <>
                     <Moon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden xl:inline text-[11px] font-serif">Study</span>
+                    <span className="hidden 2xl:inline text-[11px] font-serif">Study</span>
                   </>
                 )}
               </button>
@@ -364,7 +368,7 @@ export const Navbar: React.FC = () => {
               title={calmMode ? 'Calm Mode Active — Click to restore fluid motion' : 'Enable Calm Mode (reduces motion, grain, glow & parallax)'}
             >
               <PauseCircle className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline text-[11px]">Calm</span>
+              <span className="hidden 2xl:inline text-[11px]">Calm</span>
             </button>
 
             {/* Academic Dossier / CV Vector PDF Download */}
@@ -379,11 +383,11 @@ export const Navbar: React.FC = () => {
                     .then((m) => m.downloadPdfCv())
                     .catch(() => {});
                 }}
-                className="px-2.5 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer shadow-xs"
+                className="px-2 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
                 title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
               >
                 <FileDown className="w-3.5 h-3.5 text-ink-muted" />
-                <span>Dossier</span>
+                <span>CV</span>
               </a>
             </MagneticButton>
           </div>

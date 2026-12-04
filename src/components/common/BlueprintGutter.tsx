@@ -120,7 +120,7 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     <aside
       aria-hidden="true"
       data-testid={`blueprint-gutter-${side}`}
-      className={`hidden xl:flex fixed top-0 bottom-0 z-30 w-5 pointer-events-none select-none flex-col justify-between py-16 font-mono text-[9px] text-ink-dim/40 dark:text-ink-dim/50 ${
+      className={`hidden xl:flex fixed top-0 bottom-0 z-30 w-5 pointer-events-none select-none flex-col justify-between pt-24 pb-10 font-mono text-[9px] text-ink-dim/40 dark:text-ink-dim/50 ${
         side === 'left' ? 'left-1 items-start' : 'right-1 items-end'
       }`}
     >
