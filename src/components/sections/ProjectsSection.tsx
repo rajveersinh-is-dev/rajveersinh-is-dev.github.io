@@ -665,8 +665,8 @@ export const ProjectsSection: React.FC = () => {
                       detail: 'Critical slowing down & spectral eigenvalue indicators',
                     },
                     'certified-dose': {
-                      label: 'ℱ: TempHyperGraph → ChComplex',
-                      detail: 'Path-crossing functors & H₁ persistence barcode intervals',
+                      label: 'Reach(X₀, U, Δt) ⊆ SafeSet',
+                      detail: 'Process control dosing inside a formal reachability safety layer',
                     },
                     'sunflower-conjecture-audit': {
                       label: 'Aᵢ ∩ Aⱼ = Y (i ≠ j)',

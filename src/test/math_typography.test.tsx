@@ -164,14 +164,14 @@ describe('Mathematical Typography & Formula Rendering Integrity', () => {
     expect(dualContainer.textContent).toContain('ℒ(x, λ) = NLL(x) + λ · Cost(x)');
     expect(dualContainer.innerHTML).not.toMatch(forbiddenLatexRegex);
 
-    // 2. Certified Dose (Persistent Homology Hypergraph Visualizer)
+    // 2. Certified Dose (Process Control Dosing & Formal Reachability Safety Layer)
     const doseProj = projectsData.find((p) => p.id === 'certified-dose')!;
     const { container: doseContainer } = render(
       <PreferencesProvider>
         <ProjectVisualDemo project={doseProj} />
       </PreferencesProvider>
     );
-    expect(doseContainer.textContent).toContain('ℱ: TempHyperGraph → ChComplex; H₁ Invariant Intervals');
+    expect(doseContainer.textContent).toContain('Reach(X₀, U, Δt) ⊆ SafeSet');
     expect(doseContainer.innerHTML).not.toMatch(forbiddenLatexRegex);
 
     // 3. Sunflower Conjecture Audit Visualizer

@@ -57,8 +57,8 @@ export const connectionsGraphData: GraphConnectionNode[] = [
     id: "p-certified-dose",
     name: "Certified Dose",
     type: "project",
-    description: "Persistent homology of weighted temporal hypergraphs via path-crossing functors.",
-    connections: ["r-pure-math", "c-persistent-homology", "c-hypergraphs", "t-lean4"]
+    description: "Automated process control dosing wrapped inside a formal reachability analysis safety layer.",
+    connections: ["r-optimization", "r-dynamical-systems", "t-python"]
   },
   {
     id: "p-early-warning",
@@ -81,7 +81,7 @@ export const connectionsGraphData: GraphConnectionNode[] = [
     name: "Persistent Homology",
     type: "concept",
     description: "Topological invariant tracking connected components and higher-order cavities across filtration scales.",
-    connections: ["r-pure-math", "p-certified-dose"]
+    connections: ["r-pure-math"]
   },
   {
     id: "c-lagrangian-relaxation",
@@ -95,7 +95,7 @@ export const connectionsGraphData: GraphConnectionNode[] = [
     name: "Temporal Hypergraphs",
     type: "concept",
     description: "Generalization of graphs where hyperedges contain arbitrary sets of vertices parameterized over time.",
-    connections: ["r-pure-math", "p-certified-dose"]
+    connections: ["r-pure-math"]
   },
   {
     id: "c-critical-transitions",
@@ -118,7 +118,7 @@ export const connectionsGraphData: GraphConnectionNode[] = [
     name: "Lean 4",
     type: "technology",
     description: "Interactive theorem prover and dependently typed programming language.",
-    connections: ["p-numlang", "p-certified-dose", "r-compilers", "r-pure-math"]
+    connections: ["p-numlang", "r-compilers", "r-pure-math"]
   },
   {
     id: "t-rust",
@@ -145,8 +145,8 @@ export const connectionsGraphData: GraphConnectionNode[] = [
     id: "t-python",
     name: "Python",
     type: "technology",
-    description: "Scientific stack (NumPy, SciPy) for exploratory mathematical algorithms.",
-    connections: ["p-dual-pruning", "p-early-warning"]
+    description: "Scientific stack (NumPy, SciPy) for exploratory mathematical algorithms and control safety tooling.",
+    connections: ["p-dual-pruning", "p-early-warning", "p-certified-dose"]
   },
   {
     id: "t-typescript",

@@ -26,22 +26,16 @@ import React, { useMemo, useState } from 'react';
         normalized structural permutation entropy H_p (Bandt-Pompe, order 3).
       Fully deterministic (seeded PRNG); no Math.random; jsdom-safe.
 
-   2. CertifiedDoseDemo -> id "certified-dose"; publication zenodo-22273633
-        "Path-Crossing Functors and Persistent Homology on Weighted Temporal
-         Hypergraphs" (Preprint, 2026, research area "Algebraic Topology &
-         Persistent Homology").
-      Key ideas: path-crossing functors mapping temporal hypergraph filtrations
-      to chain complexes; persistence barcode extraction for non-pairwise
-      interaction networks; Lean 4 mechanized verification of persistence
-      diagram stability bounds.
-      Mechanics: small weighted temporal hypergraph; temporal filtration slider
-      t in [0.00, 1.00]; a node/hyperedge is present iff weight w <= t.
-      H_1 persistence barcode (exact reported intervals):
-        beta_1 #1 [0.15, 0.80]
-        beta_1 #2 [0.30, 0.65]
-        beta_1 #3 [0.40, 0.48]  (Noise)
-      An interval is alive at filtration t iff birth <= t < death;
-      current Betti number beta_1(t) = number of alive H_1 intervals.
+   2. CertifiedDoseDemo -> id "certified-dose"
+        "A package, CLI, and dashboard that put automated process control dosing
+         inside a formal reachability analysis safety layer."
+        Category: Process Control & Formal Reachability.
+      Mechanics: discrete linear dosing compartment dynamics
+        x_{k+1} = a * x_k + b * u_k + w_k,  w_k in [-delta, +delta]
+      with initial state interval [L_0, U_0] = [1.80, 2.20], safety ceiling x_max,
+      and Minkowski interval reachable tube [L_k, U_k] over horizon k = 0..12.
+      When the Formal Reachability Safety Layer is enabled, proposed dosing commands
+      u_cmd are clamped to max u_safe keeping U_{k+1} <= x_max for all disturbances.
 
    3. UmbraDemo -> id "umbra"
         "A systems software and verification project with a rigorous automated
@@ -532,395 +526,320 @@ export const EarlyWarningDemo: React.FC = () => {
 };
 
 /* ==========================================================================
-   2. CertifiedDoseDemo — weighted temporal hypergraph filtration + H_1
-      persistence barcode (project "certified-dose"; preprint zenodo-22273633).
+   2. CertifiedDoseDemo — automated process control dosing inside a formal
+      reachability analysis safety layer (project "certified-dose").
    ========================================================================== */
 
-interface TemporalHyperedge {
-  id: string;
-  members: readonly string[];
-  weight: number;
-  kind: 'edge' | 'hyperedge';
+interface ReachStep {
+  k: number;
+  lower: number;
+  nominal: number;
+  upper: number;
+  appliedDose: number;
+  clamped: boolean;
+  unsafe: boolean;
 }
 
-interface H1Bar {
-  id: string;
-  label: string;
-  birth: number;
-  death: number;
-  noise: boolean;
-}
-
-const CD_NODES = ['A', 'B', 'C', 'D', 'E'] as const;
-
-/** small weighted temporal hypergraph; node/hyperedge present iff weight w <= t */
-const CD_HYPEREDGES: readonly TemporalHyperedge[] = [
-  { id: 'h1', members: ['A', 'B'], weight: 0.1, kind: 'edge' },
-  { id: 'h2', members: ['B', 'C'], weight: 0.2, kind: 'edge' },
-  { id: 'h3', members: ['C', 'D'], weight: 0.25, kind: 'edge' },
-  { id: 'h4', members: ['D', 'A'], weight: 0.35, kind: 'edge' },
-  { id: 'h5', members: ['A', 'B', 'C'], weight: 0.5, kind: 'hyperedge' },
-  { id: 'h6', members: ['C', 'D', 'E'], weight: 0.62, kind: 'hyperedge' },
-  { id: 'h7', members: ['A', 'E'], weight: 0.75, kind: 'edge' },
-  { id: 'h8', members: ['B', 'D', 'E'], weight: 0.88, kind: 'hyperedge' },
-];
-
-/** exact reported H_1 persistence barcode intervals */
-const CD_H1_BARCODES: readonly H1Bar[] = [
-  { id: 'beta1-1', label: 'β₁ #1', birth: 0.15, death: 0.8, noise: false },
-  { id: 'beta1-2', label: 'β₁ #2', birth: 0.3, death: 0.65, noise: false },
-  { id: 'beta1-3', label: 'β₁ #3', birth: 0.4, death: 0.48, noise: true },
-];
-
-interface NodePos {
-  x: number;
-  y: number;
-}
-
-/** fixed node layout on a circle (deterministic; jsdom-safe) */
-function hypergraphLayout(nodes: readonly string[], cx: number, cy: number, radius: number): Record<string, NodePos> {
-  const pos: Record<string, NodePos> = {};
-  const n = nodes.length;
-  for (let i = 0; i < n; i++) {
-    const angle = (2 * Math.PI * i) / n - Math.PI / 2;
-    pos[nodes[i]] = { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
-  }
-  return pos;
-}
-
-interface Blob {
-  cx: number;
-  cy: number;
-  r: number;
-}
-
-/** translucent blob enclosing hyperedge members */
-function hyperedgeBlob(pos: Record<string, NodePos>, members: readonly string[], pad: number): Blob {
-  let cx = 0;
-  let cy = 0;
-  for (const m of members) {
-    cx += pos[m].x;
-    cy += pos[m].y;
-  }
-  cx /= members.length;
-  cy /= members.length;
-  let r = pad;
-  for (const m of members) {
-    const d = Math.hypot(pos[m].x - cx, pos[m].y - cy);
-    if (d + pad > r) r = d + pad;
-  }
-  return { cx, cy, r };
-}
-
-/** interval alive at filtration t iff birth <= t < death */
-function barAlive(bar: H1Bar, t: number): boolean {
-  return bar.birth <= t && t < bar.death;
-}
+const DOSE_RETENTION = 0.78;
+const DOSE_GAIN = 1.0;
+const DOSE_HORIZON = 12;
 
 export const CertifiedDoseDemo: React.FC = () => {
-  const [t, setT] = useState<number>(0.5);
+  const [targetDose, setTargetDose] = useState<number>(2.1);
+  const [safetyCeiling, setSafetyCeiling] = useState<number>(6.2);
+  const [disturbanceBound, setDisturbanceBound] = useState<number>(0.35);
+  const [safetyLayerEnabled, setSafetyLayerEnabled] = useState<boolean>(true);
 
-  const layout = useMemo(() => hypergraphLayout(CD_NODES, 90, 78, 52), []);
-  const activeEdges = useMemo(() => CD_HYPEREDGES.filter((e) => e.weight <= t), [t]);
-  const activeSet = useMemo(() => new Set(activeEdges.map((e) => e.id)), [activeEdges]);
+  const trajectory = useMemo<ReachStep[]>(() => {
+    const steps: ReachStep[] = [];
+    let lower = 1.8;
+    let nominal = 2.0;
+    let upper = 2.2;
 
-  const aliveBars = useMemo(() => CD_H1_BARCODES.filter((b) => barAlive(b, t)), [t]);
-  const beta1 = aliveBars.length;
-  const signalBeta1 = aliveBars.filter((b) => !b.noise).length;
-  const noiseBeta1 = aliveBars.filter((b) => b.noise).length;
+    steps.push({
+      k: 0,
+      lower,
+      nominal,
+      upper,
+      appliedDose: targetDose,
+      clamped: false,
+      unsafe: upper > safetyCeiling + 1e-6,
+    });
 
-  const SVG_W = 200;
-  const SVG_H = 156;
+    for (let k = 1; k <= DOSE_HORIZON; k++) {
+      const maxSafeDose = Math.max(
+        0,
+        (safetyCeiling - disturbanceBound - DOSE_RETENTION * upper) / DOSE_GAIN,
+      );
+      const needsClamp = safetyLayerEnabled && targetDose > maxSafeDose + 1e-6;
+      const u = needsClamp ? Math.max(0, maxSafeDose) : targetDose;
 
-  // barcode geometry
-  const BC_W = 320;
-  const BC_H = 96;
-  const BC_PAD_L = 54;
-  const BC_PAD_R = 12;
-  const BC_TOP = 10;
-  const BC_ROW_H = 22;
-  const bcX = (v: number) => BC_PAD_L + v * (BC_W - BC_PAD_L - BC_PAD_R);
+      lower = Math.max(0, DOSE_RETENTION * lower + DOSE_GAIN * u - disturbanceBound);
+      nominal = Math.max(0, DOSE_RETENTION * nominal + DOSE_GAIN * u);
+      upper = DOSE_RETENTION * upper + DOSE_GAIN * u + disturbanceBound;
+
+      steps.push({
+        k,
+        lower,
+        nominal,
+        upper,
+        appliedDose: u,
+        clamped: needsClamp,
+        unsafe: upper > safetyCeiling + 1e-6,
+      });
+    }
+
+    return steps;
+  }, [targetDose, safetyCeiling, disturbanceBound, safetyLayerEnabled]);
+
+  const maxUpper = useMemo(
+    () => Math.max(...trajectory.map((s) => s.upper)),
+    [trajectory],
+  );
+  const clampCount = useMemo(
+    () => trajectory.filter((s) => s.clamped).length,
+    [trajectory],
+  );
+  const isCertifiedSafe = maxUpper <= safetyCeiling + 1e-6;
+  const margin = safetyCeiling - maxUpper;
+
+  // SVG plot geometry
+  const W = 540;
+  const H = 190;
+  const PAD_L = 44;
+  const PAD_R = 16;
+  const PAD_T = 18;
+  const PAD_B = 26;
+  const maxY = Math.max(10, Math.ceil(Math.max(maxUpper, safetyCeiling) + 1));
+
+  const xAt = (k: number) => PAD_L + (k / DOSE_HORIZON) * (W - PAD_L - PAD_R);
+  const yAt = (v: number) =>
+    PAD_T + (1 - Math.max(0, Math.min(maxY, v)) / maxY) * (H - PAD_T - PAD_B);
+
+  const tubePolygonPoints = [
+    ...trajectory.map((s) => `${xAt(s.k).toFixed(1)},${yAt(s.upper).toFixed(1)}`),
+    ...[...trajectory].reverse().map((s) => `${xAt(s.k).toFixed(1)},${yAt(s.lower).toFixed(1)}`),
+  ].join(' ');
+
+  const nominalPoints = trajectory
+    .map((s) => `${xAt(s.k).toFixed(1)},${yAt(s.nominal).toFixed(1)}`)
+    .join(' ');
+
+  const ceilingY = yAt(safetyCeiling);
 
   return (
     <section
       className="space-y-4 rounded border border-paper-border-strong bg-paper-bg-base p-4 font-mono text-xs shadow-xs"
-      aria-label="Certified dose interactive persistent homology demo"
+      aria-label="Certified dose interactive reachability safety layer demo"
     >
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border-subtle pb-2">
         <div>
           <span className="block text-xs font-semibold text-academic-amber">
-            Path-Crossing Functors · Persistent Homology
+            Formal Reachability Safety Layer · Process Control Dosing
           </span>
           <span className="mt-0.5 block font-serif text-[10px] italic text-ink-muted">
-            Weighted temporal hypergraph filtration · certified-dose ·{' '}
-            <span className="not-italic">Path-Crossing Functors and Persistent Homology on Weighted Temporal Hypergraphs</span>
+            Package, CLI &amp; safety-envelope dashboard · certified-dose
           </span>
         </div>
         <span className="rounded border border-paper-border-strong bg-paper-bg-base px-2.5 py-0.5 font-math text-[10px] font-bold text-academic-amber">
-          ℱ: TempHyperGraph → ChComplex; H₁ Invariant Intervals
+          Reach(X₀, U, Δt) ⊆ SafeSet
         </span>
       </div>
 
       <p className="font-serif text-[11px] leading-relaxed text-ink-secondary">
-        Temporal filtration threshold <span className="font-math">t ∈ [0,1]</span>: a weighted node/hyperedge{' '}
-        <span className="font-math">e</span> with weight <span className="font-math">w</span> enters the complex iff{' '}
-        <span className="font-math">w ≤ t</span>. The path-crossing functor maps each filtration stage to a chain
-        complex; <span className="font-math">H₁</span> persistence intervals are read off the barcode. An interval
-        <span className="font-math"> [b, d)</span> is alive at <span className="font-math">t</span> iff{' '}
-        <span className="font-math">b ≤ t &lt; d</span>; current Betti number{' '}
-        <span className="font-math">β₁(t)</span> = number of alive <span className="font-math">H₁</span> intervals.
-        Lean 4 mechanizes persistence-diagram stability bounds.
+        Closed-loop dosing dynamics <span className="font-math">x<sub>k+1</sub> = 0.78·x<sub>k</sub> + u<sub>k</sub> + w<sub>k</sub></span> under
+        bounded uncertainty <span className="font-math">w<sub>k</sub> ∈ [−δ, +δ]</span>. Interval reachability computes
+        the worst-case state tube <span className="font-math">[L<sub>k</sub>, U<sub>k</sub>]</span> over horizon{' '}
+        <span className="font-math">k = 0..{DOSE_HORIZON}</span>; when active, the safety layer clamps requested dose{' '}
+        <span className="font-math">u<sub>cmd</sub></span> so the entire reachable envelope stays inside{' '}
+        <span className="font-math">[0, x<sub>max</sub>]</span>.
       </p>
 
-      {/* filtration slider */}
-      <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
-        <div className="mb-1.5 flex items-center justify-between text-[11px]">
-          <label htmlFor="cd-t" className="font-serif font-semibold text-ink-secondary">
-            Temporal filtration threshold <span className="font-math">t</span>{' '}
-            <span className="text-ink-muted">(include w ≤ t)</span>
-          </label>
-          <span className="font-mono font-bold text-academic-amber">t = {t.toFixed(2)}</span>
+      {/* controls */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
+          <div className="mb-1 flex items-center justify-between text-[11px]">
+            <label htmlFor="cd-dose" className="font-serif font-semibold text-ink-secondary">
+              Target dose u<sub>cmd</sub>
+            </label>
+            <span className="font-bold text-academic-amber">{targetDose.toFixed(2)}</span>
+          </div>
+          <input
+            id="cd-dose"
+            type="range"
+            min={0.5}
+            max={3.5}
+            step={0.05}
+            value={targetDose}
+            onChange={(e) => setTargetDose(clamp(Number(e.target.value), 0.5, 3.5))}
+            className="w-full cursor-pointer"
+          />
         </div>
-        <input
-          id="cd-t"
-          name="t"
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={t}
-          onChange={(e) => setT(clamp(Number(e.target.value), 0, 1))}
-          className="w-full cursor-pointer"
-          aria-label="Temporal filtration threshold t"
-        />
-        <div className="mt-1 flex justify-between font-mono text-[9px] text-ink-muted">
-          <span>0.00 (empty complex)</span>
-          <span>1.00 (full complex)</span>
+
+        <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
+          <div className="mb-1 flex items-center justify-between text-[11px]">
+            <label htmlFor="cd-ceil" className="font-serif font-semibold text-ink-secondary">
+              Safe ceiling x<sub>max</sub>
+            </label>
+            <span className="font-bold text-academic-amber">{safetyCeiling.toFixed(1)}</span>
+          </div>
+          <input
+            id="cd-ceil"
+            type="range"
+            min={4.0}
+            max={9.0}
+            step={0.1}
+            value={safetyCeiling}
+            onChange={(e) => setSafetyCeiling(clamp(Number(e.target.value), 4.0, 9.0))}
+            className="w-full cursor-pointer"
+          />
+        </div>
+
+        <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
+          <div className="mb-1 flex items-center justify-between text-[11px]">
+            <label htmlFor="cd-dist" className="font-serif font-semibold text-ink-secondary">
+              Disturbance ±δ
+            </label>
+            <span className="font-bold text-academic-amber">±{disturbanceBound.toFixed(2)}</span>
+          </div>
+          <input
+            id="cd-dist"
+            type="range"
+            min={0.05}
+            max={0.60}
+            step={0.05}
+            value={disturbanceBound}
+            onChange={(e) => setDisturbanceBound(clamp(Number(e.target.value), 0.05, 0.60))}
+            className="w-full cursor-pointer"
+          />
+        </div>
+
+        <div className="flex flex-col justify-between rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
+          <span className="font-serif text-[11px] font-semibold text-ink-secondary">Safety Layer Interlock</span>
+          <button
+            type="button"
+            onClick={() => setSafetyLayerEnabled((v) => !v)}
+            className={`mt-1.5 rounded border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+              safetyLayerEnabled
+                ? 'border-academic-amber bg-academic-amber text-paper-bg-base'
+                : 'border-paper-border-strong bg-paper-bg-base text-ink-secondary hover:text-ink-primary'
+            }`}
+          >
+            {safetyLayerEnabled ? 'Reachability Shield: ON' : 'Shield Bypassed (Raw Control)'}
+          </button>
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {/* weighted temporal hypergraph SVG */}
-        <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
-          <div className="mb-2 flex items-center justify-between text-[11px]">
-            <span className="font-serif font-semibold text-ink-secondary">Weighted temporal hypergraph</span>
-            <span className="font-mono text-[9px] text-ink-muted">
-              |E(t)| = {activeEdges.length} / {CD_HYPEREDGES.length}
-            </span>
-          </div>
-          <svg
-            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="h-44 w-full rounded border border-paper-border-subtle bg-paper-bg-base"
-            role="img"
-            aria-label="Weighted temporal hypergraph at current filtration"
-          >
-            {/* hyperedge blobs (active: w <= t) */}
-            {CD_HYPEREDGES.map((e) => {
-              const active = activeSet.has(e.id);
-              const blob = hyperedgeBlob(layout, e.members, e.kind === 'hyperedge' ? 14 : 9);
-              if (!active) {
-                return (
-                  <circle
-                    key={e.id}
-                    cx={blob.cx}
-                    cy={blob.cy}
-                    r={blob.r}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={0.75}
-                    strokeDasharray="2 3"
-                    className="text-ink-muted"
-                    opacity={0.25}
-                  />
-                );
-              }
-              return (
-                <g key={e.id}>
-                  <circle
-                    cx={blob.cx}
-                    cy={blob.cy}
-                    r={blob.r}
-                    fill="currentColor"
-                    className="text-academic-amber"
-                    fillOpacity={0.14}
-                    stroke="currentColor"
-                    strokeWidth={1}
-                    strokeOpacity={0.55}
-                  />
-                  <text
-                    x={blob.cx}
-                    y={blob.cy - blob.r - 1.5}
-                    textAnchor="middle"
-                    className="fill-academic-amber font-mono"
-                    fontSize={6}
-                  >
-                    {e.id}·w={e.weight.toFixed(2)}
-                  </text>
-                </g>
-              );
-            })}
-            {/* pairwise edges for active 2-uniform edges */}
-            {activeEdges
-              .filter((e) => e.members.length === 2)
-              .map((e) => {
-                const a = layout[e.members[0]];
-                const b = layout[e.members[1]];
-                return (
-                  <line
-                    key={`line-${e.id}`}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke="currentColor"
-                    strokeWidth={1}
-                    className="text-academic-amber"
-                    opacity={0.5}
-                  />
-                );
-              })}
-            {/* nodes */}
-            {CD_NODES.map((n) => (
-              <g key={n}>
-                <circle cx={layout[n].x} cy={layout[n].y} r={6} className="fill-paper-bg-subtle stroke-academic-amber" strokeWidth={1.5} />
-                <text
-                  x={layout[n].x}
-                  y={layout[n].y + 2}
-                  textAnchor="middle"
-                  className="fill-ink-primary font-mono"
-                  fontSize={7}
-                >
-                  {n}
-                </text>
-              </g>
-            ))}
-          </svg>
-          <div className="mt-2 space-y-1 font-mono text-[9px] text-ink-muted">
-            <div className="text-ink-secondary">Active hyperedges (w ≤ t):</div>
-            <div className="flex flex-wrap gap-1">
-              {activeEdges.length === 0 ? (
-                <span className="text-ink-muted">none</span>
-              ) : (
-                activeEdges.map((e) => (
-                  <span key={e.id} className="rounded border border-paper-border-subtle bg-paper-bg-base px-1.5 py-0.5 text-academic-amber">
-                    {e.id} {e.members.join('')}·{e.weight.toFixed(2)}
-                  </span>
-                ))
-              )}
-            </div>
-          </div>
+      {/* Reachability tube SVG */}
+      <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-serif font-semibold text-ink-secondary">
+            Forward Reachable Tube [L<sub>k</sub>, U<sub>k</sub>] vs. Safety Bound x<sub>max</sub>
+          </span>
+          <span className={`font-mono text-[10px] font-bold ${isCertifiedSafe ? 'text-academic-amber' : 'text-red-400'}`}>
+            {isCertifiedSafe ? 'SAFE · ENVELOPE CONTAINED' : 'UNSAFE EXCURSION DETECTED'}
+          </span>
         </div>
 
-        {/* H_1 persistence barcode */}
-        <div className="rounded border border-paper-border-strong bg-paper-bg-subtle p-3">
-          <div className="mb-2 flex items-center justify-between text-[11px]">
-            <span className="font-serif font-semibold text-ink-secondary">
-              <span className="font-math">H₁</span> persistence barcode intervals
-            </span>
-            <span className="font-mono text-[9px] text-ink-muted">alive: b ≤ t &lt; d</span>
-          </div>
-          <svg
-            viewBox={`0 0 ${BC_W} ${BC_H}`}
-            className="h-44 w-full rounded border border-paper-border-subtle bg-paper-bg-base"
-            role="img"
-            aria-label="H1 persistence barcode"
-          >
-            {/* axis */}
-            <line x1={BC_PAD_L} y1={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H} x2={bcX(1)} y2={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H} stroke="currentColor" strokeWidth={0.75} className="text-ink-muted" />
-            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
-              <g key={v}>
-                <line x1={bcX(v)} y1={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H} x2={bcX(v)} y2={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H + 3} stroke="currentColor" strokeWidth={0.75} className="text-ink-muted" />
-                <text x={bcX(v)} y={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H + 12} textAnchor="middle" className="fill-ink-muted font-mono" fontSize={7}>
-                  {v.toFixed(2)}
-                </text>
-              </g>
-            ))}
-            {/* bars */}
-            {CD_H1_BARCODES.map((bar, i) => {
-              const alive = barAlive(bar, t);
-              const y = BC_TOP + i * BC_ROW_H;
-              return (
-                <g key={bar.id}>
-                  <text x={BC_PAD_L - 4} y={y + 9} textAnchor="end" className="font-mono" fontSize={8}>
-                    <tspan className={alive ? 'fill-academic-amber' : 'fill-ink-muted'}>{bar.label}</tspan>
-                  </text>
-                  {/* track */}
-                  <line x1={BC_PAD_L} y1={y + 7} x2={bcX(1)} y2={y + 7} stroke="currentColor" strokeWidth={0.5} className="text-ink-muted" opacity={0.25} />
-                  {/* bar */}
-                  <line
-                    x1={bcX(bar.birth)}
-                    y1={y + 7}
-                    x2={bcX(bar.death)}
-                    y2={y + 7}
-                    stroke="currentColor"
-                    strokeWidth={alive ? 5 : 3}
-                    strokeLinecap="round"
-                    className={alive ? 'text-academic-amber' : 'text-ink-muted'}
-                    opacity={alive ? 1 : bar.noise ? 0.5 : 0.45}
-                  />
-                  <text x={bcX(bar.birth) + 2} y={y + 3} className="fill-ink-muted font-mono" fontSize={6}>
-                    [{bar.birth.toFixed(2)}, {bar.death.toFixed(2)}]{bar.noise ? ' Noise' : ''}
-                  </text>
-                </g>
-              );
-            })}
-            {/* filtration cursor */}
-            <line x1={bcX(t)} y1={BC_TOP - 3} x2={bcX(t)} y2={BC_TOP + CD_H1_BARCODES.length * BC_ROW_H} stroke="currentColor" strokeWidth={1} strokeDasharray="3 2" className="text-ink-primary" />
-          </svg>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full h-auto rounded border border-paper-border-subtle bg-paper-bg-base"
+          role="img"
+          aria-label="Reachable state envelope over dosing horizon relative to safety threshold"
+        >
+          {/* axes */}
+          <line x1={PAD_L} y1={PAD_T} x2={PAD_L} y2={H - PAD_B} stroke="currentColor" strokeWidth={0.75} className="text-ink-muted" />
+          <line x1={PAD_L} y1={H - PAD_B} x2={W - PAD_R} y2={H - PAD_B} stroke="currentColor" strokeWidth={0.75} className="text-ink-muted" />
 
-          {/* interval table */}
-          <div className="mt-2 space-y-1 font-mono text-[10px]">
-            {CD_H1_BARCODES.map((bar) => {
-              const alive = barAlive(bar, t);
-              return (
-                <div
-                  key={bar.id}
-                  className={`flex items-center justify-between rounded border px-2 py-1 ${
-                    alive ? 'border-academic-amber text-academic-amber' : 'border-paper-border-subtle text-ink-muted'
-                  }`}
-                >
-                  <span className="font-bold">{bar.label}</span>
-                  <span>
-                    [{bar.birth.toFixed(2)}, {bar.death.toFixed(2)}]
-                    {bar.noise ? ' (Noise)' : ''}
-                  </span>
-                  <span className={`text-[9px] uppercase ${alive ? 'text-academic-amber' : 'text-ink-muted'}`}>
-                    {alive ? 'alive' : 'dead'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+          {/* safety ceiling line & label */}
+          <line
+            x1={PAD_L}
+            y1={ceilingY}
+            x2={W - PAD_R}
+            y2={ceilingY}
+            stroke="currentColor"
+            strokeWidth={1.25}
+            strokeDasharray="5 3"
+            className="text-academic-amber"
+          />
+          <text x={PAD_L + 6} y={ceilingY - 5} className="fill-academic-amber font-mono" fontSize={9}>
+            Safe ceiling x_max = {safetyCeiling.toFixed(1)}
+          </text>
+
+          {/* reachable tube polygon */}
+          <polygon
+            points={tubePolygonPoints}
+            fill="currentColor"
+            className={isCertifiedSafe ? 'text-academic-amber' : 'text-red-500'}
+            fillOpacity={0.18}
+            stroke="currentColor"
+            strokeWidth={1}
+            strokeOpacity={0.5}
+          />
+
+          {/* nominal trajectory */}
+          <polyline
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            className={isCertifiedSafe ? 'text-academic-amber' : 'text-red-400'}
+            points={nominalPoints}
+          />
+
+          {/* step nodes */}
+          {trajectory.map((s) => (
+            <circle
+              key={s.k}
+              cx={xAt(s.k)}
+              cy={yAt(s.nominal)}
+              r={s.clamped ? 3.5 : 2.2}
+              className={s.unsafe ? 'fill-red-400' : s.clamped ? 'fill-ink-primary stroke-academic-amber' : 'fill-academic-amber'}
+              strokeWidth={s.clamped ? 1.5 : 0}
+            />
+          ))}
+
+          {/* axis ticks */}
+          {[0, 3, 6, 9, 12].map((k) => (
+            <text key={k} x={xAt(k)} y={H - 8} textAnchor="middle" className="fill-ink-muted font-mono" fontSize={8}>
+              k={k}
+            </text>
+          ))}
+          {[0, Math.round(maxY / 2), maxY].map((v) => (
+            <text key={v} x={PAD_L - 6} y={yAt(v) + 3} textAnchor="end" className="fill-ink-muted font-mono" fontSize={8}>
+              {v}
+            </text>
+          ))}
+        </svg>
       </div>
 
-      {/* Betti readout */}
+      {/* numeric certification readout */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className={READOUT_CELL}>
-          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Filtration t</div>
-          <div className="mt-0.5 font-bold text-ink-primary">{t.toFixed(2)}</div>
+          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Worst-Case Upper U<sub>max</sub></div>
+          <div className={`mt-0.5 font-bold ${isCertifiedSafe ? 'text-ink-primary' : 'text-red-400'}`}>
+            {maxUpper.toFixed(2)}
+          </div>
         </div>
         <div className={READOUT_CELL}>
-          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Current Betti β₁(t)</div>
-          <div className="mt-0.5 font-bold text-academic-amber">β₁ = {beta1}</div>
+          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Safety Margin</div>
+          <div className={`mt-0.5 font-bold ${margin >= 0 ? 'text-academic-amber' : 'text-red-400'}`}>
+            {margin >= 0 ? `+${margin.toFixed(2)}` : margin.toFixed(2)}
+          </div>
         </div>
         <div className={READOUT_CELL}>
-          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Signal H₁</div>
-          <div className="mt-0.5 font-bold text-ink-primary">{signalBeta1}</div>
+          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Interlock Clamps</div>
+          <div className="mt-0.5 font-bold text-ink-primary">
+            {clampCount} / {DOSE_HORIZON} steps
+          </div>
         </div>
         <div className={READOUT_CELL}>
-          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Noise H₁</div>
-          <div className="mt-0.5 font-bold text-ink-secondary">{noiseBeta1}</div>
+          <div className="text-[9px] uppercase tracking-wider text-ink-muted">Formal Status</div>
+          <div className={`mt-0.5 font-bold ${isCertifiedSafe ? 'text-academic-amber' : 'text-red-400'}`}>
+            {isCertifiedSafe ? 'CERTIFIED' : 'VIOLATED'}
+          </div>
         </div>
       </div>
-
-      <p className="font-mono text-[9px] leading-relaxed text-ink-muted">
-        H₁ barcode (exact reported intervals): β₁ #1 [0.15, 0.80]; β₁ #2 [0.30, 0.65]; β₁ #3 [0.40, 0.48]
-        (Noise). Hyperedges (w ≤ t): h1 A·B 0.10; h2 B·C 0.20; h3 C·D 0.25; h4 D·A 0.35; h5 A·B·C 0.50;
-        h6 C·D·E 0.62; h7 A·E 0.75; h8 B·D·E 0.88. Temporal hypergraph + chain-complex construction and
-        stability bounds per zenodo-22273633; homology values shown are the reported barcode intervals.
-      </p>
     </section>
   );
 };

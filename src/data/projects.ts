@@ -155,16 +155,16 @@ export const projectsData: ProjectEntry[] = [
   {
     id: "certified-dose",
     name: "Certified Dose",
-    conciseDescription: "Mathematical research codebase for persistent homology computations on weighted temporal hypergraphs via path-crossing functors.",
-    category: "Algebraic Topology & Persistent Homology",
-    technologies: ["Python", "Lean 4", "Category Theory", "Persistent Homology"],
-    motivation: "Formalizing topological data analysis over dynamic hypergraphic structures with explicit functorial certifications in Lean 4.",
+    conciseDescription: "A package, CLI, and dashboard that put automated process control dosing inside a formal reachability analysis safety layer.",
+    category: "Process Control & Formal Reachability",
+    technologies: ["Python", "CLI", "Reachability Analysis", "Process Control"],
+    motivation: "Ensuring automated dosing control loops remain strictly within mathematically proven safety envelopes under worst-case bounded disturbances rather than performing safely only on average.",
     keyIdeas: [
-      "Path-crossing functors mapping temporal hypergraph filtrations to chain complexes",
-      "Persistence barcode extraction for non-pairwise interaction networks",
-      "Lean 4 mechanized verification of persistence diagram stability bounds"
+      "Automated process control dosing loop wrapped inside an independent formal reachability analysis safety layer",
+      "Worst-case reachable-set over-approximation verifying state trajectory containment across bounded input disturbances",
+      "Integrated package, command-line runner, and interactive safety-envelope monitoring dashboard"
     ],
-    status: "Research Manuscript & Code",
+    status: "Open Source Repository",
     githubUrl: "https://github.com/rajveersinh-is-dev/certified-dose",
     isFeatured: false,
     priority: 9,
