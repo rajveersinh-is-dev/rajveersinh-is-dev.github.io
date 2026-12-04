@@ -193,42 +193,38 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform bg-paper-bg-base/95 backdrop-blur-md ${
         scrolled
-          ? 'bg-paper-bg-base/95 border-b border-paper-border-strong py-2.5 shadow-xs'
-          : 'bg-paper-bg-base/90 border-b border-paper-border-subtle py-2.5'
+          ? 'border-b border-paper-border-strong py-2 shadow-sm'
+          : 'border-b border-paper-border-subtle py-2.5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6">
-        <div className="flex items-center justify-between gap-2">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8">
+        <div className="flex items-center justify-between gap-3">
           {/* Scholarly Monogram & Masthead Identity */}
           <a
             href="#hero"
             onClick={() => playClick(800)}
             className="flex items-center space-x-2 text-ink-primary hover:text-ink-primary transition-colors group cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xs border border-paper-border-strong bg-paper-bg-subtle flex items-center justify-center font-serif text-sm text-academic-seal font-bold shadow-xs transition-colors shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded border border-paper-border-strong bg-paper-bg-subtle flex items-center justify-center font-serif text-sm text-academic-seal font-bold shadow-xs transition-colors shrink-0">
               ∇
             </div>
-            <div className="flex flex-col">
-              <div className="flex items-center space-x-1.5">
-                <span className="font-serif text-xs sm:text-sm font-bold tracking-wider text-ink-primary uppercase whitespace-nowrap">
-                  Pardeshi Archive
-                </span>
-                <span className="text-[10px] font-mono px-1 py-0.2 rounded-xs border border-paper-border-subtle text-ink-muted hidden 2xl:inline whitespace-nowrap">
-                  VOL. I
-                </span>
-              </div>
-              <span className="text-[10px] text-ink-muted font-serif tracking-normal hidden 2xl:inline whitespace-nowrap">
-                R. V. Pardeshi • Mathematical Research
-              </span>
-            </div>
+            <span className="font-serif text-xs sm:text-sm font-bold tracking-wider text-ink-primary uppercase whitespace-nowrap">
+              Pardeshi Archive
+            </span>
           </a>
 
           {/* Editorial Section Index Links (Desktop) */}
-          <nav className="hidden lg:flex items-center space-x-0.5 min-w-0" aria-label="Journal Sections Navigation">
+          <nav
+            className="hidden lg:flex items-center justify-center flex-1 min-w-0 overflow-hidden gap-0.5 px-1"
+            aria-label="Journal Sections Navigation"
+          >
             {navLinks.map((link) => {
-              const isActive = activeSection === link.href.slice(1);
+              const id = link.href.slice(1);
+              const isActive = activeSection === id;
+              // Nested subsections inside § 7 Curriculum stay in the Index/mobile drawer at medium widths so the desktop bar never crowds
+              const isNestedSubSection = id === 'cv' || id === 'timeline';
               return (
                 <a
                   key={link.href}
@@ -236,163 +232,166 @@ export const Navbar: React.FC = () => {
                   onClick={() => {
                     playClick(850);
                     window.dispatchEvent(
-                      new CustomEvent('rvp:navigate-section', { detail: { id: link.href.slice(1) } })
+                      new CustomEvent('rvp:navigate-section', { detail: { id } })
                     );
                   }}
-                  className={`px-1.5 xl:px-2 py-1 text-[11px] xl:text-xs font-serif transition-colors rounded-xs relative cursor-pointer whitespace-nowrap ${
+                  className={`${
+                    isNestedSubSection ? 'hidden 2xl:inline-flex' : 'inline-flex'
+                  } items-center px-2 py-1 text-xs font-serif transition-colors rounded-xs relative cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'text-ink-primary font-bold'
-                      : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-subtle'
+                      ? 'text-ink-primary font-bold bg-paper-bg-subtle/70'
+                      : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-subtle/60'
                   }`}
                   title={`${link.section} ${link.label}`}
                 >
                   {link.label}
                   {isActive && (
-                    <span className="absolute bottom-0 left-1 right-1 h-0.5 bg-academic-seal rounded-full" />
+                    <span className="absolute bottom-0 left-1.5 right-1.5 h-0.5 bg-academic-seal rounded-full" />
                   )}
                 </a>
               );
             })}
           </nav>
 
-          {/* Masthead Instrument Controls & Actions */}
-          <div className="hidden lg:flex items-center space-x-1 shrink-0 whitespace-nowrap">
-            {/* Mathematical Terminal (REPL) Launcher */}
-            <button
-              onClick={toggleTerminal}
-              aria-label="Open Mathematical Terminal"
-              className="px-1.5 xl:px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-academic-amber text-xs font-mono text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
-              title="Mathematical Terminal / REPL (` or Ctrl+\)"
-            >
-              <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-              <span className="hidden 2xl:inline">REPL</span>
-              <kbd className="text-[9px] font-mono bg-paper-bg-elevated px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
-                `
-              </kbd>
-            </button>
-
-            {/* Bibliographic Concordance Launcher (Ctrl+K) */}
-            <div className="relative">
+          {/* Unified Masthead Instrument Cluster & Actions */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <div className="inline-flex items-center rounded border border-paper-border-subtle bg-paper-bg-subtle divide-x divide-paper-border-subtle shadow-xs">
+              {/* Mathematical Terminal (REPL) Launcher */}
               <button
-                onClick={toggleCommandPalette}
-                aria-label="Open Command Palette"
-                className="px-1.5 xl:px-2 py-1 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle hover:border-paper-border-strong text-xs font-serif text-ink-secondary hover:text-ink-primary flex items-center space-x-1 transition-colors cursor-pointer"
-                title="Search Index & Concordance (Ctrl+K)"
+                onClick={toggleTerminal}
+                aria-label="Open Mathematical Terminal"
+                className="px-2 py-1.5 hover:bg-paper-bg-elevated text-xs font-mono text-ink-secondary hover:text-ink-primary flex items-center gap-1 transition-colors cursor-pointer rounded-l"
+                title="Mathematical Terminal / REPL (` or Ctrl+\)"
               >
-                <Command className="w-3.5 h-3.5 text-ink-muted" />
-                <span className="font-serif hidden 2xl:inline">Index</span>
-                <kbd className="text-[10px] font-mono bg-paper-bg-elevated px-1 py-0.2 rounded-xs border border-paper-border-subtle text-ink-muted">
-                  {isMac ? '⌘K' : 'Ctrl+K'}
+                <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
+                <kbd className="text-[9px] font-mono bg-paper-bg-base px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
+                  `
                 </kbd>
               </button>
 
-              {/* Onboarding hint badge for ⌘K */}
-              {showCmdHint && (
-                <div
-                  role="status"
-                  onClick={() => {
-                    setShowCmdHint(false);
-                    try {
-                      localStorage.setItem('rvp_seen_cmd_hint', 'true');
-                    } catch {}
-                  }}
-                  className="absolute -bottom-8 right-0 px-2 py-0.5 rounded border border-academic-amber bg-paper-bg-elevated font-mono text-[10px] text-academic-amber shadow-lg animate-fade-in cursor-pointer whitespace-nowrap z-50 flex items-center space-x-1"
+              {/* Bibliographic Concordance Launcher (Ctrl+K) */}
+              <div className="relative">
+                <button
+                  onClick={toggleCommandPalette}
+                  aria-label="Open Command Palette"
+                  className="px-2 py-1.5 hover:bg-paper-bg-elevated text-xs font-serif text-ink-secondary hover:text-ink-primary flex items-center gap-1 transition-colors cursor-pointer"
+                  title="Search Index & Concordance (Ctrl+K)"
                 >
-                  <span>Press {isMac ? '⌘K' : 'Ctrl+K'} to explore</span>
-                  <span className="text-ink-muted text-[9px] ml-1">✕</span>
-                </div>
-              )}
-            </div>
+                  <Command className="w-3.5 h-3.5 text-ink-muted" />
+                  <span className="font-serif hidden xl:inline text-[11px]">Index</span>
+                  <kbd className="text-[9px] font-mono bg-paper-bg-base px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
+                    {isMac ? '⌘K' : 'Ctrl+K'}
+                  </kbd>
+                </button>
 
-            {/* Subtle Web Audio Feedback Mute Toggle */}
-            <button
-              onClick={toggleSound}
-              aria-label={soundEnabled ? 'Mute Audio Click Feedback' : 'Enable Audio Click Feedback'}
-              className={`p-1.5 rounded-xs border text-xs transition-colors cursor-pointer ${
-                soundEnabled
-                  ? 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-primary'
-                  : 'bg-paper-bg-elevated border-paper-border-subtle text-ink-muted'
-              }`}
-              title={soundEnabled ? 'Web Audio Feedback Active (Click to Mute)' : 'Web Audio Feedback Muted (Click to Unmute)'}
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4 text-academic-amber" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-
-            {/* Aesthetic Mode Toggle: Night Study -> Archival Paper -> Amber CRT -> Night Study */}
-            <MagneticButton>
-              <button
-                onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
-                aria-label={
-                  theme === 'night'
-                    ? 'Switch to Warm Archival Paper Mode'
-                    : theme === 'paper'
-                    ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
-                    : 'Switch to Deep Espresso Night Mode'
-                }
-                className={`p-1.5 px-2 rounded-xs border text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer ${
-                  theme === 'paper'
-                    ? 'bg-paper-bg-elevated border-paper-border-strong text-ink-primary'
-                    : theme === 'amber-crt'
-                    ? 'bg-[#1a1408] border-[#805800] text-[#ffd24d]'
-                    : 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-secondary hover:text-ink-primary'
-                }`}
-                title={
-                  theme === 'night'
-                    ? 'Current: Night Study (Click to switch to Archival Paper)'
-                    : theme === 'paper'
-                    ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
-                    : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
-                }
-              >
-                {theme === 'paper' ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden 2xl:inline text-[11px] font-serif">Paper</span>
-                  </>
-                ) : theme === 'amber-crt' ? (
-                  <>
-                    <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden 2xl:inline text-[11px] font-serif">Amber CRT</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span className="hidden 2xl:inline text-[11px] font-serif">Study</span>
-                  </>
+                {/* Onboarding hint badge for ⌘K */}
+                {showCmdHint && (
+                  <div
+                    role="status"
+                    onClick={() => {
+                      setShowCmdHint(false);
+                      try {
+                        localStorage.setItem('rvp_seen_cmd_hint', 'true');
+                      } catch {}
+                    }}
+                    className="absolute -bottom-8 right-0 px-2 py-0.5 rounded border border-academic-amber bg-paper-bg-elevated font-mono text-[10px] text-academic-amber shadow-lg animate-fade-in cursor-pointer whitespace-nowrap z-50 flex items-center space-x-1"
+                  >
+                    <span>Press {isMac ? '⌘K' : 'Ctrl+K'} to explore</span>
+                    <span className="text-ink-muted text-[9px] ml-1">✕</span>
+                  </div>
                 )}
+              </div>
+
+              {/* Subtle Web Audio Feedback Mute Toggle */}
+              <button
+                onClick={toggleSound}
+                aria-label={soundEnabled ? 'Mute Audio Click Feedback' : 'Enable Audio Click Feedback'}
+                className={`p-1.5 px-2 transition-colors cursor-pointer ${
+                  soundEnabled
+                    ? 'hover:bg-paper-bg-elevated text-ink-primary'
+                    : 'bg-paper-bg-elevated/60 text-ink-muted'
+                }`}
+                title={soundEnabled ? 'Web Audio Feedback Active (Click to Mute)' : 'Web Audio Feedback Muted (Click to Unmute)'}
+              >
+                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-academic-amber" /> : <VolumeX className="w-3.5 h-3.5" />}
               </button>
-            </MagneticButton>
 
-            {/* Visual Dynamics Toggle */}
-            <button
-              onClick={toggleVisualEffects}
-              aria-label={visualEffectsEnabled ? 'Disable Visual Effects' : 'Enable Visual Effects'}
-              className={`p-1.5 rounded-xs border text-xs transition-colors cursor-pointer ${
-                visualEffectsEnabled
-                  ? 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-primary'
-                  : 'bg-paper-bg-elevated border-paper-border-subtle text-ink-muted'
-              }`}
-              title={visualEffectsEnabled ? 'Pause Mathematical Canvas Dynamics' : 'Resume Mathematical Canvas Dynamics'}
-            >
-              {visualEffectsEnabled ? <Eye className="w-4 h-4 text-ink-secondary" /> : <EyeOff className="w-4 h-4" />}
-            </button>
+              {/* Aesthetic Mode Toggle */}
+              <MagneticButton>
+                <button
+                  onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
+                  aria-label={
+                    theme === 'night'
+                      ? 'Switch to Warm Archival Paper Mode'
+                      : theme === 'paper'
+                      ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
+                      : 'Switch to Deep Espresso Night Mode'
+                  }
+                  className={`px-2 py-1.5 text-xs font-serif flex items-center gap-1 transition-colors cursor-pointer ${
+                    theme === 'paper'
+                      ? 'bg-paper-bg-elevated text-ink-primary'
+                      : theme === 'amber-crt'
+                      ? 'bg-[#1a1408] text-[#ffd24d]'
+                      : 'hover:bg-paper-bg-elevated text-ink-secondary hover:text-ink-primary'
+                  }`}
+                  title={
+                    theme === 'night'
+                      ? 'Current: Night Study (Click to switch to Archival Paper)'
+                      : theme === 'paper'
+                      ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
+                      : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
+                  }
+                >
+                  {theme === 'paper' ? (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-academic-amber" />
+                      <span className="hidden xl:inline text-[11px] font-serif">Paper</span>
+                    </>
+                  ) : theme === 'amber-crt' ? (
+                    <>
+                      <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
+                      <span className="hidden xl:inline text-[11px] font-serif">CRT</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-academic-amber" />
+                      <span className="hidden xl:inline text-[11px] font-serif">Study</span>
+                    </>
+                  )}
+                </button>
+              </MagneticButton>
 
-            {/* Calm Mode Toggle */}
-            <button
-              onClick={toggleCalmMode}
-              data-testid="navbar-calm-toggle"
-              aria-pressed={calmMode}
-              aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
-              className={`p-1.5 px-2 rounded-xs border text-xs font-mono flex items-center space-x-1 transition-colors cursor-pointer ${
-                calmMode
-                  ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold'
-                  : 'bg-paper-bg-subtle border-paper-border-subtle hover:border-paper-border-strong text-ink-secondary hover:text-ink-primary'
-              }`}
-              title={calmMode ? 'Calm Mode Active — Click to restore fluid motion' : 'Enable Calm Mode (reduces motion, grain, glow & parallax)'}
-            >
-              <PauseCircle className="w-3.5 h-3.5" />
-              <span className="hidden 2xl:inline text-[11px]">Calm</span>
-            </button>
+              {/* Visual Dynamics Toggle */}
+              <button
+                onClick={toggleVisualEffects}
+                aria-label={visualEffectsEnabled ? 'Disable Visual Effects' : 'Enable Visual Effects'}
+                className={`p-1.5 px-2 transition-colors cursor-pointer ${
+                  visualEffectsEnabled
+                    ? 'hover:bg-paper-bg-elevated text-ink-primary'
+                    : 'bg-paper-bg-elevated/60 text-ink-muted'
+                }`}
+                title={visualEffectsEnabled ? 'Pause Mathematical Canvas Dynamics' : 'Resume Mathematical Canvas Dynamics'}
+              >
+                {visualEffectsEnabled ? <Eye className="w-3.5 h-3.5 text-ink-secondary" /> : <EyeOff className="w-3.5 h-3.5" />}
+              </button>
+
+              {/* Calm Mode Toggle */}
+              <button
+                onClick={toggleCalmMode}
+                data-testid="navbar-calm-toggle"
+                aria-pressed={calmMode}
+                aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
+                className={`px-2 py-1.5 text-xs font-mono flex items-center gap-1 transition-colors cursor-pointer rounded-r ${
+                  calmMode
+                    ? 'bg-academic-amber/15 text-academic-amber font-semibold'
+                    : 'hover:bg-paper-bg-elevated text-ink-secondary hover:text-ink-primary'
+                }`}
+                title={calmMode ? 'Calm Mode Active — Click to restore fluid motion' : 'Enable Calm Mode (reduces motion, grain, glow & parallax)'}
+              >
+                <PauseCircle className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline text-[11px]">Calm</span>
+              </button>
+            </div>
 
             {/* Academic Dossier / CV Vector PDF Download */}
             <MagneticButton>
@@ -406,10 +405,10 @@ export const Navbar: React.FC = () => {
                     .then((m) => m.downloadPdfCv())
                     .catch(() => {});
                 }}
-                className="px-2 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center space-x-1 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-academic-amber/50 hover:border-academic-amber text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
                 title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
               >
-                <FileDown className="w-3.5 h-3.5 text-ink-muted" />
+                <FileDown className="w-3.5 h-3.5 text-academic-amber" />
                 <span>CV</span>
               </a>
             </MagneticButton>

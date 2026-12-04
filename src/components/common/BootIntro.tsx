@@ -63,7 +63,7 @@ export const BootIntro: React.FC<BootIntroProps> = ({ forceShow = false }) => {
       role="status"
       aria-label="Archive initialization sequence"
       onClick={dismiss}
-      className={`fixed inset-0 z-[70] flex items-center justify-center bg-paper-bg-base/92 backdrop-blur-xs px-6 transition-opacity duration-300 ease-out cursor-pointer select-none ${
+      className={`fixed inset-0 z-[70] flex items-center justify-center bg-paper-bg-base/95 backdrop-blur-sm px-6 transition-opacity duration-300 ease-out cursor-pointer select-none ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >

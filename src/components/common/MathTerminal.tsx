@@ -767,7 +767,7 @@ DOI / URL:   ${targetPub.recordUrl}`;
     <div
       role="dialog"
       aria-label="Mathematical Terminal (REPL)"
-      className={`fixed top-0 left-0 right-0 z-50 bg-paper-bg-base/98 border-b-2 border-paper-border-strong shadow-2xl transition-all duration-300 font-mono text-xs ${
+      className={`fixed top-0 left-0 right-0 z-50 bg-paper-bg-base backdrop-blur-md border-b-2 border-paper-border-strong shadow-2xl transition-all duration-300 font-mono text-xs ${
         isExpanded ? 'h-[85vh]' : 'h-80 sm:h-96'
       } flex flex-col`}
     >
