@@ -229,24 +229,6 @@ export const PreprintsSection: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Journal Archive Bottom Stamp & Permanent Identifier */}
-                <div className="pt-3 border-t border-paper-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono text-ink-muted">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-academic-amber font-semibold">PERMANENT IDENTIFIER:</span>
-                    <a
-                      href={pub.recordUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-ink-secondary hover:text-academic-amber underline underline-offset-2"
-                    >
-                      {pub.recordUrl.replace('https://', '')}
-                    </a>
-                  </div>
-                  <span className="text-[10px] text-ink-muted">
-                    Archival Zenodo Deposit • Machine-Readable Metadata Preserved
-                  </span>
-                </div>
-
                 {/* Expandable BibTeX Drawer */}
                 {isBibtexOpen && (
                   <div className="mt-4 pt-3 border-t border-paper-border-subtle space-y-2">
