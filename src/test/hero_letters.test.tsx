@@ -15,11 +15,17 @@ describe('HeroSection Interactive Name Letters & Newton Apple Easter Egg', () =>
     const h1 = screen.getByRole('heading', { level: 1, name: /Rajveersinh Vishal Pardeshi/i });
     expect(h1).toBeTruthy();
 
-    // Check individual letters exist with hover pop-out classes
+    // Check individual letters exist with fluid hover pop-out wave classes
     const rLetters = screen.getAllByTitle(/Click to illuminate "R" orange/i);
     expect(rLetters.length).toBeGreaterThanOrEqual(1);
+    expect(rLetters[0].className).toContain('hero-letter');
     expect(rLetters[0].className).toContain('hover:-translate-y-2.5');
-    expect(rLetters[0].className).toContain('hover:scale-');
+    expect(rLetters[0].className).toContain('hover:scale-125');
+
+    // Check secondary name letters (VISHAL PARDESHI) also carry fluid pop-up classes
+    const pLetter = screen.getByTitle(/Click to illuminate "P" orange/i);
+    expect(pLetter.className).toContain('hero-letter--sub');
+    expect(pLetter.className).toContain('hover:scale-125');
 
     // Hyperbolic sine reflection (h) exists in the headline and is pre-highlighted in orange
     const hyperbolicLetters = screen.getAllByTitle(/Hyperbolic sine reflection/i);

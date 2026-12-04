@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { profileData } from '../../data';
 import { AsciiDitherCanvas } from '../visuals/AsciiDitherCanvas';
 import { HeroFocalCanvas } from '../visuals/HeroFocalCanvas';
@@ -33,7 +33,7 @@ export const HeroSection: React.FC = () => {
     return () => window.removeEventListener('rvp:drop-apple', handleDrop);
   }, []);
 
-  const toggleLetterOrange = (id: string, index: number, char: string) => {
+  const toggleLetterOrange = useCallback((id: string, index: number, char: string) => {
     // Check for Easter egg trigger on letter 'A' (index 1 of first name)
     if (id === 'first-1' && char === 'A') {
       const now = Date.now();
@@ -61,7 +61,7 @@ export const HeroSection: React.FC = () => {
       playLetterClick?.(index, willBeOrange);
       return next;
     });
-  };
+  }, [playLetterClick]);
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -144,8 +144,8 @@ export const HeroSection: React.FC = () => {
                 >
                   <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
                   <div aria-hidden="true">
-                    <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-2 pb-1">
-                      <span className="block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight">
+                    <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-3 pb-1">
+                      <span className="hero-word block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight">
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
                       const isOrange = orangeLetters.has(id);
@@ -156,21 +156,16 @@ export const HeroSection: React.FC = () => {
                         <span
                           key={id}
                           onClick={() => toggleLetterOrange(id, i, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-2.5 hover:scale-115 sm:hover:scale-120 hover:z-30 relative active:scale-95 ${
+                          className={`hero-letter inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2.5 hover:scale-125 hover:z-30 relative active:scale-95 ${
                             isHighlighted
                               ? `text-orange-500 dark:text-[#ff6600] font-black ${isHyperbolic ? 'font-serif italic' : ''}`
-                              : 'text-ink-primary hover:text-ink-primary hover:drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]'
+                              : 'text-ink-primary hover:text-ink-primary'
                           }`}
                           style={{
                             textShadow: isHighlighted
                               ? theme === 'paper'
                                 ? '0 0 14px rgba(234, 88, 12, 0.45)'
                                 : '0 0 20px rgba(255, 102, 0, 0.8), 0 0 35px rgba(255, 102, 0, 0.45)'
-                              : undefined,
-                            filter: isHighlighted
-                              ? theme === 'paper'
-                                ? 'drop-shadow(0 2px 4px rgba(234, 88, 12, 0.35))'
-                                : 'drop-shadow(0 0 12px rgba(255, 102, 0, 0.65))'
                               : undefined,
                           }}
                           title={
@@ -188,61 +183,43 @@ export const HeroSection: React.FC = () => {
                   </span>
                 </MaskedReveal>
 
-                <MaskedReveal delayMs={200} className="overflow-visible" innerClassName="pt-1 pb-1">
-                  <span className="block text-xl min-[400px]:text-2xl sm:text-4xl md:text-5xl font-serif font-light text-ink-muted sm:translate-x-8 md:translate-x-12 mt-1 sm:mt-2 tracking-normal">
-                    {SECOND_NAME_VISHAL.split('').map((char, i) => {
-                      const id = `second-v-${i}`;
-                      const isOrange = orangeLetters.has(id);
-                      const noteIndex = 13 + i;
-                      return (
-                        <span
-                          key={id}
-                          onClick={() => toggleLetterOrange(id, noteIndex, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
-                            isOrange
-                              ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
-                              : 'text-ink-muted hover:text-ink-primary'
-                          }`}
-                          style={{
-                            textShadow: isOrange
-                              ? theme === 'paper'
-                                ? '0 0 10px rgba(234, 88, 12, 0.4)'
-                                : '0 0 16px rgba(255, 102, 0, 0.75)'
-                              : undefined,
-                          }}
-                          title={`Click to illuminate "${char}" orange`}
-                        >
-                          {char}
-                        </span>
-                      );
-                    })}
-                    <span className="inline-block w-[0.25em] sm:w-[0.3em] select-none">&nbsp;</span>
-                    {SECOND_NAME_PARDESHI.split('').map((char, i) => {
-                      const id = `second-p-${i}`;
-                      const isOrange = orangeLetters.has(id);
-                      const noteIndex = 19 + i;
-                      return (
-                        <span
-                          key={id}
-                          onClick={() => toggleLetterOrange(id, noteIndex, char)}
-                          className={`inline-block cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-bottom hover:-translate-y-1.5 hover:scale-115 hover:z-30 relative active:scale-95 ${
-                            isOrange
-                              ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
-                              : 'text-ink-muted hover:text-ink-primary'
-                          }`}
-                          style={{
-                            textShadow: isOrange
-                              ? theme === 'paper'
-                                ? '0 0 10px rgba(234, 88, 12, 0.4)'
-                                : '0 0 16px rgba(255, 102, 0, 0.75)'
-                              : undefined,
-                          }}
-                          title={`Click to illuminate "${char}" orange`}
-                        >
-                          {char}
-                        </span>
-                      );
-                    })}
+                <MaskedReveal delayMs={200} className="overflow-visible" innerClassName="pt-2 pb-1">
+                  <span className="hero-word block text-xl min-[400px]:text-2xl sm:text-4xl md:text-5xl font-serif font-light text-ink-muted sm:translate-x-8 md:translate-x-12 mt-1 sm:mt-2 tracking-normal">
+                    {[
+                      { word: SECOND_NAME_VISHAL, prefix: 'second-v', offset: 13 },
+                      { word: SECOND_NAME_PARDESHI, prefix: 'second-p', offset: 19 },
+                    ].map(({ word, prefix, offset }, wordIdx) => (
+                      <React.Fragment key={prefix}>
+                        {wordIdx > 0 && (
+                          <span className="inline-block w-[0.25em] sm:w-[0.3em] select-none">&nbsp;</span>
+                        )}
+                        {word.split('').map((char, i) => {
+                          const id = `${prefix}-${i}`;
+                          const isOrange = orangeLetters.has(id);
+                          return (
+                            <span
+                              key={id}
+                              onClick={() => toggleLetterOrange(id, offset + i, char)}
+                              className={`hero-letter hero-letter--sub inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2 hover:scale-125 hover:z-30 relative active:scale-95 ${
+                                isOrange
+                                  ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
+                                  : 'text-ink-muted hover:text-ink-primary'
+                              }`}
+                              style={{
+                                textShadow: isOrange
+                                  ? theme === 'paper'
+                                    ? '0 0 10px rgba(234, 88, 12, 0.4)'
+                                    : '0 0 16px rgba(255, 102, 0, 0.75)'
+                                  : undefined,
+                              }}
+                              title={`Click to illuminate "${char}" orange`}
+                            >
+                              {char}
+                            </span>
+                          );
+                        })}
+                      </React.Fragment>
+                    ))}
                   </span>
                 </MaskedReveal>
               </div>
