@@ -62,7 +62,7 @@ export const MaskedReveal: React.FC<MaskedRevealProps> = ({
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.01, rootMargin: '80px 0px 80px 0px' }
     );
 
     observer.observe(el);
@@ -94,10 +94,10 @@ export const MaskedReveal: React.FC<MaskedRevealProps> = ({
             <React.Fragment key={`w-${idx}`}>
               {idx > 0 ? ' ' : null}
               <span
-                className={`inline-block transition-[transform,opacity] duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`inline-block transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isRevealed ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
                 }`}
-                style={{ transitionDelay: `${effectiveDelay + idx * 40}ms` }}
+                style={{ transitionDelay: `${effectiveDelay + idx * 35}ms` }}
               >
                 {word}
               </span>
@@ -114,7 +114,7 @@ export const MaskedReveal: React.FC<MaskedRevealProps> = ({
       className={`${inlineClass} ${isRevealed ? 'overflow-visible' : 'overflow-hidden'} ${className}`}
     >
       <InnerTag
-        className={`${inlineClass} transform transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`${inlineClass} transform transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isRevealed ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         } ${innerClassName}`}
         style={{ transitionDelay: `${effectiveDelay}ms` }}

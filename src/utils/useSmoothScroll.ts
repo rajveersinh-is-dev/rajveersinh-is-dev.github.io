@@ -44,7 +44,7 @@ export function useSmoothScroll(): void {
     }
 
     const lenis = new Lenis({
-      lerp: 0.1,
+      lerp: 0.16,
       smoothWheel: true,
       wheelMultiplier: 1,
       touchMultiplier: 1.5,
@@ -60,8 +60,11 @@ export function useSmoothScroll(): void {
     });
 
     // Pause Lenis while any modal dialog is mounted in document.body
+    let lastModalState = false;
     const syncModalLock = () => {
       const hasModal = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
+      if (hasModal === lastModalState) return;
+      lastModalState = hasModal;
       if (hasModal) {
         lenis.stop();
       } else {
@@ -69,9 +72,38 @@ export function useSmoothScroll(): void {
       }
     };
 
+    const nodeContainsModal = (node: Node): boolean => {
+      if (node.nodeType !== 1) return false;
+      const el = node as Element;
+      return (
+        (el.getAttribute('role') === 'dialog' && el.getAttribute('aria-modal') === 'true') ||
+        Boolean(el.querySelector?.('[role="dialog"][aria-modal="true"]'))
+      );
+    };
+
     const mutationObserver =
       typeof MutationObserver !== 'undefined' && document.body
-        ? new MutationObserver(syncModalLock)
+        ? new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+              const m = mutations[i];
+              if (m.type === 'attributes') {
+                syncModalLock();
+                return;
+              }
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                if (nodeContainsModal(m.addedNodes[j])) {
+                  syncModalLock();
+                  return;
+                }
+              }
+              for (let j = 0; j < m.removedNodes.length; j++) {
+                if (nodeContainsModal(m.removedNodes[j])) {
+                  syncModalLock();
+                  return;
+                }
+              }
+            }
+          })
         : null;
 
     if (mutationObserver && document.body) {

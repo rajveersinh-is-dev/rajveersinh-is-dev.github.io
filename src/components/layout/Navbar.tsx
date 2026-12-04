@@ -55,6 +55,7 @@ export const Navbar: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('about');
   const scrolledRef = useRef(false);
   const activeSectionRef = useRef('about');
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const [showCmdHint, setShowCmdHint] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('rvp_seen_cmd_hint') !== 'true';
@@ -75,16 +76,24 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    let titleTimer: ReturnType<typeof setTimeout> | null = null;
+    let cachedDocHeight = 0;
+    let cachedWinHeight = 0;
     let cachedMaxScroll = 1;
     let cachedSections: { id: string; top: number }[] = [];
 
-    const measureLayout = () => {
+    const measureLayout = (force = false) => {
       const docHeight = Math.max(
         document.documentElement?.scrollHeight || 0,
         document.body?.scrollHeight || 0,
         1
       );
       const winHeight = window.innerHeight || 1;
+      if (!force && docHeight === cachedDocHeight && winHeight === cachedWinHeight) {
+        return;
+      }
+      cachedDocHeight = docHeight;
+      cachedWinHeight = winHeight;
       const currentScrollY = window.scrollY || window.pageYOffset || 0;
       cachedMaxScroll = Math.max(1, docHeight - winHeight);
       cachedSections = NAV_LINKS
@@ -98,6 +107,22 @@ export const Navbar: React.FC = () => {
         .sort((a, b) => a.top - b.top);
     };
 
+    const syncDocumentTitle = (scrollY: number, sectionId: string) => {
+      if (typeof document === 'undefined') return;
+      const nextTitle =
+        scrollY < 160
+          ? DEFAULT_DOCUMENT_TITLE
+          : (() => {
+              const activeLabel = NAV_LINKS.find((l) => l.href.slice(1) === sectionId)?.label;
+              return activeLabel
+                ? `${activeLabel} — Pardeshi Research Archive`
+                : DEFAULT_DOCUMENT_TITLE;
+            })();
+      if (document.title !== nextTitle) {
+        document.title = nextTitle;
+      }
+    };
+
     const updateOnScroll = () => {
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const nextScrolled = scrollY > 20;
@@ -107,7 +132,9 @@ export const Navbar: React.FC = () => {
       }
 
       const progress = Math.min(1, Math.max(0, scrollY / cachedMaxScroll));
-      document.documentElement.style.setProperty('--scroll-progress', progress.toFixed(4));
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
 
       const scrollPosition = scrollY + 140;
       let currentSection = cachedSections[0]?.id || 'about';
@@ -121,32 +148,27 @@ export const Navbar: React.FC = () => {
         setActiveSection(currentSection);
       }
 
-      if (typeof document !== 'undefined') {
-        if (scrollY < 160) {
-          if (document.title !== DEFAULT_DOCUMENT_TITLE) {
-            document.title = DEFAULT_DOCUMENT_TITLE;
-          }
-        } else {
-          const activeLabel = NAV_LINKS.find((l) => l.href.slice(1) === currentSection)?.label;
-          const nextTitle = activeLabel
-            ? `${activeLabel} — Pardeshi Research Archive`
-            : DEFAULT_DOCUMENT_TITLE;
-          if (document.title !== nextTitle) {
-            document.title = nextTitle;
-          }
-        }
-      }
+      if (titleTimer) clearTimeout(titleTimer);
+      titleTimer = setTimeout(() => syncDocumentTitle(scrollY, currentSection), 180);
     };
 
     const handleResize = () => {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        measureLayout();
+        measureLayout(true);
         updateOnScroll();
-      }, 100);
+      }, 180);
     };
 
-    measureLayout();
+    const handleBodyResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measureLayout(false);
+        updateOnScroll();
+      }, 220);
+    };
+
+    measureLayout(true);
     updateOnScroll();
 
     const unsubscribeScroll = subscribeScroll(updateOnScroll);
@@ -154,7 +176,7 @@ export const Navbar: React.FC = () => {
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && document.body) {
-      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver = new ResizeObserver(handleBodyResize);
       resizeObserver.observe(document.body);
     }
 
@@ -162,6 +184,7 @@ export const Navbar: React.FC = () => {
       unsubscribeScroll();
       window.removeEventListener('resize', handleResize);
       if (resizeTimer) clearTimeout(resizeTimer);
+      if (titleTimer) clearTimeout(titleTimer);
       if (resizeObserver) resizeObserver.disconnect();
     };
   }, []);
@@ -537,8 +560,9 @@ export const Navbar: React.FC = () => {
       {/* Real-time reading scroll progress spine at bottom edge of header */}
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-paper-border-subtle/40 overflow-hidden pointer-events-none">
         <div
+          ref={progressBarRef}
           className="w-full h-full bg-academic-amber origin-left will-change-transform shadow-[0_0_8px_rgba(245,158,11,0.7)]"
-          style={{ transform: 'scaleX(var(--scroll-progress, 0))' }}
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
     </header>

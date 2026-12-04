@@ -24,10 +24,12 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
 
   useEffect(() => {
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    let cachedDocHeight = 0;
+    let cachedWinHeight = 0;
     let maxScroll = 1;
     let cachedTicks = getMeasuredSections();
 
-    const measureLayout = () => {
+    const measureLayout = (force = false) => {
       if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
       const docHeight = Math.max(
@@ -38,6 +40,11 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
         1
       );
       const winHeight = window.innerHeight || document.documentElement?.clientHeight || 1;
+      if (!force && docHeight === cachedDocHeight && winHeight === cachedWinHeight) {
+        return;
+      }
+      cachedDocHeight = docHeight;
+      cachedWinHeight = winHeight;
       maxScroll = Math.max(1, docHeight - winHeight);
 
       cachedTicks = getMeasuredSections();
@@ -77,33 +84,41 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
       }
     };
 
-    const handleResizeOrMutation = () => {
+    const handleResize = () => {
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        measureLayout();
+        measureLayout(true);
         updateScrollMetrics();
       }, 100);
     };
 
+    const handleBodyResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measureLayout(false);
+        updateScrollMetrics();
+      }, 220);
+    };
+
     // Defer initial calculation via shared scheduler
     const cancelInit = scheduleOnce(() => {
-      measureLayout();
+      measureLayout(true);
       updateScrollMetrics();
     });
 
     const unsubscribeScroll = subscribeScroll(updateScrollMetrics);
-    window.addEventListener('resize', handleResizeOrMutation, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
 
     // Observe body mutations/resizes (dynamic content, font load, accordions)
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined' && document.body) {
-      resizeObserver = new ResizeObserver(handleResizeOrMutation);
+      resizeObserver = new ResizeObserver(handleBodyResize);
       resizeObserver.observe(document.body);
     }
 
     return () => {
       unsubscribeScroll();
-      window.removeEventListener('resize', handleResizeOrMutation);
+      window.removeEventListener('resize', handleResize);
       cancelInit();
       if (resizeTimer) clearTimeout(resizeTimer);
       if (resizeObserver) {
@@ -120,6 +135,7 @@ export const BlueprintGutter: React.FC<BlueprintGutterProps> = ({ side }) => {
     <aside
       aria-hidden="true"
       data-testid={`blueprint-gutter-${side}`}
+      style={{ contain: 'layout style' }}
       className={`hidden xl:flex fixed top-0 bottom-0 z-30 w-5 pointer-events-none select-none flex-col justify-between pt-24 pb-10 font-mono text-[9px] text-ink-dim/40 dark:text-ink-dim/50 ${
         side === 'left' ? 'left-1 items-start' : 'right-1 items-end'
       }`}

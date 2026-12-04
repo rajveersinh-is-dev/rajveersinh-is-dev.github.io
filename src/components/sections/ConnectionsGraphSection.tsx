@@ -119,10 +119,11 @@ export const ConnectionsGraphSection: React.FC = () => {
     }
 
     isSimulatingRef.current = true;
+    let accumMs = 0;
 
     const handle = subscribeFrame(
       'connections-graph',
-      () => {
+      (dtMs) => {
         const pNodes = physicsRef.current;
         const nodeKeys = Object.keys(pNodes);
         if (nodeKeys.length === 0) return false;
@@ -215,10 +216,16 @@ export const ConnectionsGraphSection: React.FC = () => {
           newPosMap[node.id] = { x: node.x, y: node.y };
         });
 
-        setPositions(newPosMap);
+        // Commit SVG React updates at ~30fps (or immediately during active drag / final settle)
+        accumMs += dtMs;
+        const settled = totalKineticEnergy <= 0.05 && draggedNodeId === null;
+        if (draggedNodeId !== null || settled || accumMs >= 32) {
+          accumMs = 0;
+          setPositions(newPosMap);
+        }
 
         // Keep running if there's kinetic energy or a node is being actively dragged
-        if (totalKineticEnergy > 0.05 || draggedNodeId !== null) {
+        if (!settled) {
           return true;
         }
         isSimulatingRef.current = false;

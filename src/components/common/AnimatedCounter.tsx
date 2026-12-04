@@ -23,6 +23,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 }) => {
   const { calmMode } = usePreferences();
   const spanRef = useRef<HTMLSpanElement | null>(null);
+  const numRef = useRef<HTMLSpanElement | null>(null);
   const startedRef = useRef(false);
 
   const prefersReducedMotion =
@@ -45,6 +46,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
     let frameHandle: ReturnType<typeof subscribeFrame> | null = null;
     let elapsed = 0;
+    let lastRendered = -1;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -55,8 +57,18 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
             elapsed += dtMs;
             const t = Math.min(1, elapsed / durationMs);
             const eased = 1 - Math.pow(1 - t, 3);
-            setValue(Math.round(eased * target));
-            return t < 1;
+            const nextVal = Math.round(eased * target);
+            if (nextVal !== lastRendered) {
+              lastRendered = nextVal;
+              if (numRef.current) {
+                numRef.current.textContent = nextVal.toLocaleString();
+              }
+            }
+            if (t >= 1) {
+              setValue(target);
+              return false;
+            }
+            return true;
           });
         }
       },
@@ -76,7 +88,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   return (
     <span ref={spanRef} className={className} aria-label={`${prefix}${target.toLocaleString()}${suffix}`}>
       {prefix}
-      {displayValue.toLocaleString()}
+      <span ref={numRef}>{displayValue.toLocaleString()}</span>
       {suffix}
     </span>
   );
