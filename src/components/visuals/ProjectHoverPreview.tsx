@@ -102,11 +102,10 @@ export const ProjectCardPreview: React.FC<ProjectCardPreviewProps> = ({ project,
   return (
     <div
       aria-hidden="true"
-      className="hidden md:block mt-2 rounded border border-academic-amber/35 bg-paper-bg-base/95 p-2 overflow-hidden animate-modal-reveal pointer-events-none"
+      className="hidden md:block absolute inset-x-4 bottom-12 z-20 rounded border border-academic-amber/40 bg-paper-bg-base/95 backdrop-blur-xs p-2 overflow-hidden shadow-lg pointer-events-none"
     >
-      <div className="flex items-center justify-between text-[9px] font-mono text-academic-amber uppercase tracking-wider mb-1">
-        <span>Live Preview • {project.category}</span>
-        <span>Interactive</span>
+      <div className="flex items-center justify-between text-[10px] font-mono text-academic-amber mb-1">
+        <span>Preview · {project.category}</span>
       </div>
       {hasDedicatedDemo ? (
         <div className="h-28 overflow-hidden relative rounded-xs border border-paper-border-subtle">

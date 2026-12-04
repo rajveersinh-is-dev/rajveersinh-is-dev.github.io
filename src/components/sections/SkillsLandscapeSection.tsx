@@ -224,63 +224,46 @@ export const SkillsLandscapeSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          06
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
-        <div className="space-y-3 relative z-10">
-          <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-            § 6
+        <div className="space-y-2 relative z-10">
+          <div className="text-xs font-mono tracking-wider text-ink-muted">
+            06 / Skills
           </div>
           <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
             <MaskedReveal as="span" wordByWord>
-              § 6. Methodological Repertoire &amp; Mathematical Tools
+              Technical Landscape
             </MaskedReveal>
           </h2>
-          <MaskedReveal delayMs={150}>
-            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-              Interactive Competency Clusters — Rigorous Toolchains for Formal Proofs &amp; Computational Synthesis
-            </p>
-          </MaskedReveal>
+          <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+            Languages, formal verification tools, and computational methods
+          </p>
         </div>
 
         {/* Introduction note */}
         <p className="font-serif text-sm text-ink-secondary leading-relaxed max-w-3xl">
-          Rather than arbitrary numerical progress percentages, this constellation maps mathematical and engineering capabilities as an interconnected topological graph. Hover or tap any node to inspect domain connections and technical specializations.
+          Rather than arbitrary numerical percentages, this view maps mathematical and engineering capabilities across clusters. Select any node to inspect specializations and related tools.
         </p>
 
-        {/* Oxford Rule Divider */}
-        <hr className="oxford-rule" />
-
-        {/* Cluster Tabs with Monospace Prefix Abbreviations */}
+        {/* Cluster Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-paper-border-subtle pb-3">
-          {skillsData.map((cat, idx) => {
-            const prefix = idx === 0 ? '[M]' : idx === 1 ? '[CS]' : idx === 2 ? '[T]' : '[A]';
-            return (
-              <button
-                key={cat.categoryName}
-                onClick={() => {
-                  setSelectedCategory(idx);
-                  setActiveSkillName(skillsData[idx]?.skills[0]?.name || null);
-                  setHoveredSkillName(null);
-                }}
-                className={`px-3 sm:px-4 py-2 rounded-xs font-mono text-xs transition-colors cursor-pointer flex items-center space-x-1.5 ${
-                  selectedCategory === idx
-                    ? 'border border-academic-amber bg-paper-bg-base text-academic-amber font-bold shadow-xs'
-                    : 'border border-paper-border-subtle bg-paper-bg-subtle text-ink-muted hover:text-ink-primary hover:bg-paper-bg-elevated'
-                }`}
-              >
-                <span className="text-academic-amber font-bold">{prefix}</span>
-                <span>{cat.categoryName}</span>
-              </button>
-            );
-          })}
+          {skillsData.map((cat, idx) => (
+            <button
+              key={cat.categoryName}
+              onClick={() => {
+                setSelectedCategory(idx);
+                setActiveSkillName(skillsData[idx]?.skills[0]?.name || null);
+                setHoveredSkillName(null);
+              }}
+              className={`px-3 sm:px-4 py-2 rounded-xs font-mono text-xs transition-colors cursor-pointer ${
+                selectedCategory === idx
+                  ? 'border border-academic-amber bg-paper-bg-base text-academic-amber font-bold shadow-xs'
+                  : 'border border-paper-border-subtle bg-paper-bg-subtle text-ink-muted hover:text-ink-primary hover:bg-paper-bg-elevated'
+              }`}
+            >
+              <span>{cat.categoryName}</span>
+            </button>
+          ))}
         </div>
 
         {/* Competency Node Chips for Fast Inspection & Mobile Access */}

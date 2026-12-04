@@ -523,39 +523,29 @@ export const ConnectionsGraphSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          10
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 relative z-10">
-          <div className="space-y-3">
-            <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-              § 10 • Dynamical Network
+          <div className="space-y-2">
+            <div className="text-xs font-mono tracking-wider text-ink-muted">
+              08 / Graph
             </div>
             <MaskedReveal>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
-                § 10. Harmonic Topological Lattice
+                Research Connections
               </h2>
             </MaskedReveal>
-            <MaskedReveal delayMs={150}>
-              <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-                Draggable Force-Directed Topology — Relational Map of Mathematical Concepts, Treatises, &amp; Toolchains
-              </p>
-            </MaskedReveal>
+            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+              Interactive map linking research areas, projects, and mathematical concepts
+            </p>
             <div className="flex items-center space-x-3 text-xs font-mono pt-0.5">
-              <span className="text-academic-amber font-semibold">21 nodes · 26 relational edges · force-directed physics</span>
+              <span className="text-ink-muted">21 nodes · 26 edges · Drag nodes to rearrange</span>
               <button
                 onClick={handleResetLayout}
-                className="px-2 py-0.5 rounded border border-paper-border-strong bg-paper-bg-subtle hover:bg-paper-bg-elevated text-[11px] text-ink-secondary hover:text-ink-primary cursor-pointer transition-colors"
-                title="Reset physics lattice to canonical layout"
+                className="px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:bg-paper-bg-elevated text-[11px] text-ink-secondary hover:text-ink-primary cursor-pointer transition-colors"
+                title="Reset node positions"
               >
-                Reset Layout [↺]
+                Reset layout
               </button>
             </div>
           </div>

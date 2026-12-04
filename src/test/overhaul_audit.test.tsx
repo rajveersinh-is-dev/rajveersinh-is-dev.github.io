@@ -30,8 +30,8 @@ describe('Audit Verification: Complete Overhaul Integrity Checks', () => {
   it('Fix 3 & 10: Latin decorative running-heads removed and journal name replaced', () => {
     const { container } = render(<App />);
 
-    // Brand name check
-    expect(screen.getAllByText(/Pardeshi.*Archive/i).length).toBeGreaterThan(0);
+    // Clean masthead brand identity present without Latin running-heads
+    expect(screen.getAllByText(/R\. V\. Pardeshi/i).length).toBeGreaterThan(0);
     expect(container.innerHTML).not.toContain('Acta Mathematica & Computatoria');
     expect(container.innerHTML).not.toContain('Acta Mathematica et Computatoria');
     expect(container.innerHTML).not.toContain('Fasciculus Systematum');
@@ -113,17 +113,17 @@ describe('Audit Verification: Complete Overhaul Integrity Checks', () => {
     expect(screen.getByText('Intermediate')).toBeTruthy();
   });
 
-  it('Fix 12: Contact form has humanized plain English placeholders', () => {
+  it('Fix 12: Contact section provides direct email, copy action, mailto link, and verified profiles', () => {
     render(
       <PreferencesProvider>
         <ContactSection />
       </PreferencesProvider>
     );
 
-    expect(screen.getByPlaceholderText('Your name')).toBeTruthy();
-    expect(screen.getByPlaceholderText('your@email.com')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Research collaboration, questions, feedback...')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Write your message here...')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Copy Email Address/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open Mail Client/i })).toBeTruthy();
+    expect(screen.getByText(/GitHub: rajveersinh-is-dev/i)).toBeTruthy();
+    expect(screen.getByText(/ORCID: 0009-0004-7838-4064/i)).toBeTruthy();
   });
 
   it('Fix 13: BibTeX template derives year from publication entry data', () => {

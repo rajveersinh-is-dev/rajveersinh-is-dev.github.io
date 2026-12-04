@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { Play, Pause, RotateCcw, Info, Sliders, Compass, Activity, Layers, Box } from 'lucide-react';
+import { Play, Pause, RotateCcw, Sliders, Compass, Activity, Layers, Box } from 'lucide-react';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { usePreferences } from '../../context';
@@ -12,7 +12,13 @@ const LazyManifoldSimulator = lazy(() =>
   }))
 );
 
-type PlaygroundTab = 'lorenz' | 'cellular' | 'fractal' | 'homology' | 'manifold';
+const LazyNumLangReplEvaluator = lazy(() =>
+  import('../visuals/NumLangReplEvaluator').then((m) => ({
+    default: m.NumLangReplEvaluator,
+  }))
+);
+
+type PlaygroundTab = 'lorenz' | 'cellular' | 'fractal' | 'homology' | 'manifold' | 'repl';
 
 export const PlaygroundSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<PlaygroundTab>(() => {
@@ -20,7 +26,7 @@ export const PlaygroundSection: React.FC = () => {
     const hash = window.location.hash;
     if (hash.includes('plate=')) {
       const match = hash.match(/plate=([a-z]+)/);
-      if (match && ['lorenz', 'cellular', 'fractal', 'homology', 'manifold'].includes(match[1])) {
+      if (match && ['lorenz', 'cellular', 'fractal', 'homology', 'manifold', 'repl'].includes(match[1])) {
         return match[1] as PlaygroundTab;
       }
     }
@@ -34,7 +40,7 @@ export const PlaygroundSection: React.FC = () => {
     const onHashChange = () => {
       const hash = window.location.hash;
       const match = hash.match(/plate=([a-z]+)/);
-      if (match && ['lorenz', 'cellular', 'fractal', 'homology', 'manifold'].includes(match[1])) {
+      if (match && ['lorenz', 'cellular', 'fractal', 'homology', 'manifold', 'repl'].includes(match[1])) {
         setActiveTab(match[1] as PlaygroundTab);
       }
     };
@@ -57,35 +63,25 @@ export const PlaygroundSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          11
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-8 relative">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
-          <div className="space-y-3">
-            <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-              § 11
+          <div className="space-y-2">
+            <div className="text-xs font-mono tracking-wider text-ink-muted">
+              09 / Interactive Lab
             </div>
             <MaskedReveal>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
-                § 11. The Computational Workbench / Laboratorium Mathematicum
+                Interactive Lab
               </h2>
             </MaskedReveal>
-            <MaskedReveal delayMs={150}>
-              <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-                Mathematical Visual Playground — Continuous Chaos, Cellular Automata, Complex Dynamics &amp; Simplicial Homology
-              </p>
-            </MaskedReveal>
+            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+              Dynamical systems, cellular automata, fractal geometry, simplicial homology, and NumLang REPL
+            </p>
           </div>
 
-          {/* Tab Selector — Engraved Plate Navigation */}
-          <div className="flex flex-wrap gap-1.5 p-1 rounded border border-paper-border-strong bg-paper-bg-subtle self-start md:self-auto font-mono text-xs shadow-sm">
+          {/* Tab Selector */}
+          <div className="flex flex-wrap gap-1.5 p-1 rounded border border-paper-border-subtle bg-paper-bg-subtle self-start md:self-auto font-mono text-xs">
             <button
               onClick={() => handleTabChange('lorenz')}
               className={`px-3 py-1.5 rounded transition-all flex items-center space-x-1.5 cursor-pointer ${
@@ -95,7 +91,7 @@ export const PlaygroundSection: React.FC = () => {
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>Plate I: 1. Lorenz Attractor</span>
+              <span>1. Lorenz Attractor</span>
             </button>
             <button
               onClick={() => handleTabChange('cellular')}
@@ -106,7 +102,7 @@ export const PlaygroundSection: React.FC = () => {
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Plate II: 2. Cellular Automata</span>
+              <span>2. Cellular Automata</span>
             </button>
             <button
               onClick={() => handleTabChange('fractal')}
@@ -117,7 +113,7 @@ export const PlaygroundSection: React.FC = () => {
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span>Plate III: 3. Complex Fractal</span>
+              <span>3. Complex Fractal</span>
             </button>
             <button
               onClick={() => handleTabChange('homology')}
@@ -128,7 +124,7 @@ export const PlaygroundSection: React.FC = () => {
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Plate IV: 4. Simplicial Homology</span>
+              <span>4. Simplicial Homology</span>
             </button>
             <button
               onClick={() => handleTabChange('manifold')}
@@ -139,24 +135,23 @@ export const PlaygroundSection: React.FC = () => {
               }`}
             >
               <Box className="w-3.5 h-3.5" />
-              <span>Plate V: 5. 3D Manifolds</span>
+              <span>5. 3D Manifolds</span>
+            </button>
+            <button
+              onClick={() => handleTabChange('repl')}
+              className={`px-3 py-1.5 rounded transition-all flex items-center space-x-1.5 cursor-pointer ${
+                activeTab === 'repl'
+                  ? 'bg-academic-amber text-paper-bg-base font-bold shadow-xs'
+                  : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-elevated'
+              }`}
+            >
+              <span>6. NumLang REPL</span>
             </button>
           </div>
         </div>
 
-        {/* Scholarly Pedagogical Colophon */}
-        <div className="p-4 rounded border-l-4 border-academic-amber bg-paper-bg-subtle border border-paper-border-subtle flex items-start space-x-3 text-xs font-mono text-ink-secondary">
-          <Info className="w-4 h-4 text-academic-amber mt-0.5 flex-shrink-0" />
-          <div className="space-y-1">
-            <span className="text-ink-primary font-bold">Laboratorium Pedagogical Notice:</span>
-            <p>
-              These interactive mathematical instruments demonstrate canonical non-linear dynamical chaos, discrete Turing-complete cellular emergence, quadratic complex polynomial maps, Vietoris-Rips simplicial homology filtrations, and 3D parametric topological immersions. They function as genuine pedagogical testbeds and numerical experiments.
-            </p>
-          </div>
-        </div>
-
-        {/* Tab Content Panels — Archival Folio Container */}
-        <div className="bg-paper-bg-subtle rounded border border-paper-border-strong shadow-sm p-6 sm:p-8">
+        {/* Tab Content Panels */}
+        <div className="bg-paper-bg-subtle rounded border border-paper-border-subtle shadow-sm p-6 sm:p-8">
           {activeTab === 'lorenz' && <LorenzSimulator />}
           {activeTab === 'cellular' && <CellularSimulator />}
           {activeTab === 'fractal' && <FractalSimulator />}
@@ -164,6 +159,11 @@ export const PlaygroundSection: React.FC = () => {
           {activeTab === 'manifold' && (
             <Suspense fallback={<ModuleLoadingFallback label="Loading 3D Manifold Visualizer…" minHeightClass="min-h-[380px]" />}>
               <LazyManifoldSimulator />
+            </Suspense>
+          )}
+          {activeTab === 'repl' && (
+            <Suspense fallback={<ModuleLoadingFallback label="Loading NumLang Compiler REPL…" minHeightClass="min-h-[300px]" />}>
+              <LazyNumLangReplEvaluator />
             </Suspense>
           )}
         </div>
@@ -749,7 +749,7 @@ const CellularSimulator: React.FC = () => {
       {/* Floating Discovery Hint on First Load */}
       {showHint && (
         <div className="px-3.5 py-1.5 rounded border border-academic-amber/50 bg-academic-amber/10 text-academic-amber text-xs font-mono flex items-center justify-between animate-fade-in shadow-xs">
-          <span>[Interactive Canvas: Click or drag across grid to paint live cells directly onto evolving lattice]</span>
+          <span>Click or drag across the grid to toggle cells.</span>
           <button
             onClick={() => setShowHint(false)}
             className="text-academic-amber hover:text-ink-primary ml-2 cursor-pointer text-xs"

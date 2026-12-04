@@ -16,34 +16,21 @@ export const AchievementsSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          05
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
-        <div className="space-y-3 relative z-10">
-          <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-            § 5
+        <div className="space-y-2 relative z-10">
+          <div className="text-xs font-mono tracking-wider text-ink-muted">
+            05 / Honors
           </div>
           <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
             <MaskedReveal as="span" wordByWord>
-              § 5. Verified Academic Milestones &amp; Honors
+              Honors &amp; Achievements
             </MaskedReveal>
           </h2>
-          <MaskedReveal delayMs={150}>
-            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-              Honors &amp; Achievements — Recorded Academic Distinctions &amp; Verified Competitive Standings
-            </p>
-          </MaskedReveal>
+          <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+            Recorded academic distinctions and competitive standings
+          </p>
         </div>
-
-        {/* Oxford Rule Divider */}
-        <hr className="oxford-rule" />
 
         {/* Horizontal Table-Like Typographic Layout */}
         <div className="divide-y divide-paper-border-subtle border-t border-b border-paper-border-subtle">
@@ -52,14 +39,13 @@ export const AchievementsSection: React.FC = () => {
               <div
                 className="py-6 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start"
               >
-              {/* Organization Name Column */}
               <div className="md:col-span-3 space-y-1">
-                <span className="text-xs font-mono uppercase tracking-widest text-ink-muted font-bold block">
+                <span className="text-xs font-mono tracking-wider text-ink-muted font-semibold block">
                   {item.organization}
                 </span>
                 {item.isOngoing && (
-                  <span className="inline-block text-[10px] font-mono px-2 py-0.5 rounded border border-academic-amber/40 bg-academic-amber/10 text-academic-amber font-semibold">
-                    Active Cycle
+                  <span className="inline-block text-[11px] font-mono text-academic-amber">
+                    Active cycle
                   </span>
                 )}
               </div>
@@ -71,20 +57,13 @@ export const AchievementsSection: React.FC = () => {
                     {item.title}
                   </h3>
                   {item.id === 'kaggle-squares-in-squares' && (
-                    <div className="flex items-center gap-2 text-xs font-mono">
-                      <span className="px-2 py-0.5 rounded border border-academic-amber/40 bg-academic-amber/10 text-academic-amber font-bold">
-                        Rank #<AnimatedCounter target={7} />
-                      </span>
-                      <span className="px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-subtle text-ink-muted">
-                        <AnimatedCounter target={13000} prefix="~" /> entries
-                      </span>
+                    <div className="text-xs font-mono text-academic-amber">
+                      Rank #<AnimatedCounter target={7} /> · <AnimatedCounter target={13000} prefix="~" /> entries
                     </div>
                   )}
                   {item.id === 'sof-imo-medals' && (
-                    <div className="flex items-center gap-2 text-xs font-mono">
-                      <span className="px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-subtle text-ink-secondary font-semibold">
-                        Classes <AnimatedCounter target={6} />–<AnimatedCounter target={8} />
-                      </span>
+                    <div className="text-xs font-mono text-ink-muted">
+                      Classes <AnimatedCounter target={6} />–<AnimatedCounter target={8} />
                     </div>
                   )}
                 </div>

@@ -20,6 +20,7 @@ import { PreprintsSection } from '../components/sections/PreprintsSection';
 import { EducationSection } from '../components/sections/EducationSection';
 import { CvSection } from '../components/sections/CvSection';
 import { Navbar } from '../components/layout/Navbar';
+import { Footer } from '../components/layout/Footer';
 import { CommandPalette } from '../components/layout/CommandPalette';
 import { buildCvDocument } from '../utils/generatePdfCv';
 import * as clipboardUtils from '../utils/clipboard';
@@ -84,13 +85,14 @@ describe('Acta Mathematica & Computatoria — 4-Tier E2E Requirements Test Suite
       const h1 = screen.getByRole('heading', { level: 1, name: /Rajveersinh Vishal Pardeshi/i });
       expect(h1).toBeTruthy();
 
-      // Semantic Section Headings (h2 / section headers)
+      // Semantic Section Headings & Credentials Tabs
       expect(screen.getByText(/About & Research Philosophy/i)).toBeTruthy();
       expect(screen.getByText(/Projects & Research Repositories/i)).toBeTruthy();
-      expect(screen.getByText(/Research & Preprints/i)).toBeTruthy();
+      expect(screen.getByText(/Preprints & Manuscripts/i)).toBeTruthy();
       expect(screen.getByText(/Honors & Achievements/i)).toBeTruthy();
-      expect(screen.getByText(/Education & Institutional Credentials/i)).toBeTruthy();
-      expect(screen.getByRole('heading', { name: /Curriculum Vitae/i })).toBeTruthy();
+      expect(screen.getByText('07 / Credentials')).toBeTruthy();
+      expect(screen.getByRole('tab', { name: 'Education' })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: /Curriculum Vitae/i })).toBeTruthy();
     });
 
     it('T1.4: verifies scholarly preprints archive, MSC codes, and BibTeX drawer (R3)', () => {
@@ -131,8 +133,8 @@ describe('Acta Mathematica & Computatoria — 4-Tier E2E Requirements Test Suite
       const modal = screen.getByRole('dialog');
       expect(modal).toBeTruthy();
       expect(modal.parentElement).toBe(document.body);
-      expect(screen.getByText(/PROJECT SPECIFICATION RECORD/i)).toBeTruthy();
-      expect(screen.getByText(/INTERACTIVE COMPILER PIPELINE STAGES/i)).toBeTruthy();
+      expect(screen.getByText('Specification')).toBeTruthy();
+      expect(screen.getByText(/Compiler Pipeline Stages/i)).toBeTruthy();
 
       // Dismiss modal
       const closeButton = screen.getByLabelText('Close details dialog');
@@ -239,7 +241,7 @@ describe('Acta Mathematica & Computatoria — 4-Tier E2E Requirements Test Suite
       await act(async () => {
         fireEvent.click(toggleMenuBtn);
       });
-      const mobileCvDownload = screen.getByText(/Download Official (?:Dossier & )?CV/i);
+      const mobileCvDownload = screen.getByText(/Download CV \(PDF\)/i);
       expect(mobileCvDownload).toBeTruthy();
 
       // Close mobile menu
@@ -253,6 +255,7 @@ describe('Acta Mathematica & Computatoria — 4-Tier E2E Requirements Test Suite
         render(
           <PreferencesProvider>
             <Navbar />
+            <Footer />
           </PreferencesProvider>
         );
       });

@@ -15,34 +15,21 @@ export const AboutSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          01
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
-        <div className="space-y-3 relative z-10">
-          <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-            § 1
+        <div className="space-y-2 relative z-10">
+          <div className="text-xs font-mono tracking-wider text-ink-muted">
+            01 / About
           </div>
           <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
             <MaskedReveal as="span" wordByWord>
-              § 1. Foundational Profile &amp; Research Philosophy
+              About &amp; Research Philosophy
             </MaskedReveal>
           </h2>
-          <MaskedReveal delayMs={150}>
-            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-              About &amp; Research Philosophy — An Intellectual Manifesto &amp; Foundations
-            </p>
-          </MaskedReveal>
+          <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+            Intellectual foundations, methodology, and ongoing research directions
+          </p>
         </div>
-
-        {/* Classical Oxford Double Rule */}
-        <hr className="oxford-rule" />
 
         {/* Wide-Margin Scholarly Narrative Layout */}
         <div className="space-y-8">
@@ -113,7 +100,7 @@ export const AboutSection: React.FC = () => {
                     <div className="font-serif text-base font-bold text-ink-primary">
                       {exp.organization}
                     </div>
-                    <div className="text-xs font-mono px-2.5 py-0.5 rounded border border-paper-border-strong bg-paper-bg-elevated text-ink-primary font-semibold">
+                    <div className="text-xs font-mono text-academic-amber font-semibold">
                       {exp.role}
                     </div>
                   </div>
@@ -134,14 +121,13 @@ export const AboutSection: React.FC = () => {
               ))}
             </div>
 
-            {/* Cross-Reference Link to Centralized Education Section */}
             <div className="pt-4 flex items-center justify-between text-xs font-mono text-ink-muted">
-              <span>Verified Institutional Credentials &amp; Enrolment:</span>
+              <span>Institutional Enrolment &amp; Credentials:</span>
               <a
                 href="#education"
                 className="text-academic-amber hover:underline font-semibold flex items-center space-x-1"
               >
-                <span>Inspect § 7. Academic Enrolment &amp; Institutional Credentials →</span>
+                <span>Education, CV &amp; Timeline →</span>
               </a>
             </div>
           </div>

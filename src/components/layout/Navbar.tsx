@@ -1,52 +1,37 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context';
 import { subscribeScroll } from '../../utils/rafScheduler';
-import { MagneticButton } from '../common/MagneticButton';
 import {
   Menu,
   X,
   FileDown,
-  Command,
+  Search,
   Sun,
   Moon,
-  Eye,
-  EyeOff,
-  Volume2,
-  VolumeX,
-  Terminal as TerminalIcon,
-  PauseCircle
+  Terminal as TerminalIcon
 } from 'lucide-react';
 
 const DEFAULT_DOCUMENT_TITLE =
-  'Pardeshi Research Archive — Mathematical Research of Rajveersinh Vishal Pardeshi';
+  'Rajveersinh Vishal Pardeshi — Mathematical Research';
 
 const NAV_LINKS = [
-  { label: 'About', href: '#about', section: '§ 1' },
-  { label: 'Research', href: '#research-interests', section: '§ 2' },
-  { label: 'Projects', href: '#projects', section: '§ 3' },
-  { label: 'Preprints', href: '#preprints', section: '§ 4' },
-  { label: 'Honors', href: '#achievements', section: '§ 5' },
-  { label: 'Skills', href: '#skills', section: '§ 6' },
-  { label: 'Curriculum', href: '#education', section: '§ 7' },
-  { label: 'CV', href: '#cv', section: '§ 8' },
-  { label: 'Timeline', href: '#timeline', section: '§ 9' },
-  { label: 'Graph', href: '#connections-graph', section: '§ 10' },
-  { label: 'Workbench', href: '#playground', section: '§ 11' },
-  { label: 'Contact', href: '#contact', section: '§ 12' },
+  { label: 'About', href: '#about', section: '01' },
+  { label: 'Research', href: '#research-interests', section: '02' },
+  { label: 'Projects', href: '#projects', section: '03' },
+  { label: 'Preprints', href: '#preprints', section: '04' },
+  { label: 'Honors', href: '#achievements', section: '05' },
+  { label: 'Skills', href: '#skills', section: '06' },
+  { label: 'Education', href: '#education', section: '07' },
+  { label: 'Graph', href: '#connections-graph', section: '08' },
+  { label: 'Lab', href: '#playground', section: '09' },
+  { label: 'Contact', href: '#contact', section: '10' },
 ];
 
 export const Navbar: React.FC = () => {
   const {
     toggleCommandPalette,
-    visualEffectsEnabled,
-    toggleVisualEffects,
     theme,
     cycleTheme,
-    soundEnabled,
-    toggleSound,
-    calmMode,
-    toggleCalmMode,
-    toggleTerminal,
     playClick
   } = usePreferences();
 
@@ -56,23 +41,8 @@ export const Navbar: React.FC = () => {
   const scrolledRef = useRef(false);
   const activeSectionRef = useRef('about');
   const progressBarRef = useRef<HTMLDivElement | null>(null);
-  const [showCmdHint, setShowCmdHint] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('rvp_seen_cmd_hint') !== 'true';
-  });
 
   const navLinks = NAV_LINKS;
-
-  useEffect(() => {
-    if (!showCmdHint) return;
-    const timer = setTimeout(() => {
-      setShowCmdHint(false);
-      try {
-        localStorage.setItem('rvp_seen_cmd_hint', 'true');
-      } catch {}
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [showCmdHint]);
 
   useEffect(() => {
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -199,32 +169,28 @@ export const Navbar: React.FC = () => {
           : 'border-b border-paper-border-subtle py-2.5'
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8">
-        <div className="flex items-center justify-between gap-3">
-          {/* Scholarly Monogram & Masthead Identity */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12">
+        <div className="flex items-center justify-between gap-4">
+          {/* Identity Link */}
           <a
             href="#hero"
             onClick={() => playClick(800)}
-            className="flex items-center space-x-2 text-ink-primary hover:text-ink-primary transition-colors group cursor-pointer shrink-0 whitespace-nowrap"
+            className="flex items-center space-x-2 text-ink-primary hover:text-academic-amber transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded border border-paper-border-strong bg-paper-bg-subtle flex items-center justify-center font-serif text-sm text-academic-seal font-bold shadow-xs transition-colors shrink-0">
-              ∇
-            </div>
-            <span className="font-serif text-xs sm:text-sm font-bold tracking-wider text-ink-primary uppercase whitespace-nowrap">
-              Pardeshi Archive
+            <span className="font-serif text-base text-academic-seal font-bold">∇</span>
+            <span className="font-serif text-sm font-semibold tracking-wide">
+              R. V. Pardeshi
             </span>
           </a>
 
-          {/* Editorial Section Index Links (Desktop) */}
+          {/* Primary Section Links */}
           <nav
-            className="hidden lg:flex items-center justify-center flex-1 min-w-0 overflow-hidden gap-0.5 px-1"
+            className="hidden lg:flex items-center justify-center flex-1 min-w-0 gap-1"
             aria-label="Journal Sections Navigation"
           >
             {navLinks.map((link) => {
               const id = link.href.slice(1);
               const isActive = activeSection === id;
-              // Nested subsections inside § 7 Curriculum stay in the Index/mobile drawer at medium widths so the desktop bar never crowds
-              const isNestedSubSection = id === 'cv' || id === 'timeline';
               return (
                 <a
                   key={link.href}
@@ -235,210 +201,105 @@ export const Navbar: React.FC = () => {
                       new CustomEvent('rvp:navigate-section', { detail: { id } })
                     );
                   }}
-                  className={`${
-                    isNestedSubSection ? 'hidden 2xl:inline-flex' : 'inline-flex'
-                  } items-center px-2 py-1 text-xs font-serif transition-colors rounded-xs relative cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center px-2 py-1 text-xs font-serif transition-colors relative cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'text-ink-primary font-bold bg-paper-bg-subtle/70'
-                      : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-subtle/60'
+                      ? 'text-ink-primary font-semibold'
+                      : 'text-ink-secondary hover:text-ink-primary'
                   }`}
-                  title={`${link.section} ${link.label}`}
+                  title={`${link.section} · ${link.label}`}
                 >
                   {link.label}
                   {isActive && (
-                    <span className="absolute bottom-0 left-1.5 right-1.5 h-0.5 bg-academic-seal rounded-full" />
+                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-academic-amber rounded-full" />
                   )}
                 </a>
               );
             })}
           </nav>
 
-          {/* Unified Masthead Instrument Cluster & Actions */}
+          {/* Compact Action Bar: Search, Theme, CV */}
           <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
-            <div className="inline-flex items-center rounded border border-paper-border-subtle bg-paper-bg-subtle divide-x divide-paper-border-subtle shadow-xs">
-              {/* Mathematical Terminal (REPL) Launcher */}
-              <button
-                onClick={toggleTerminal}
-                aria-label="Open Mathematical Terminal"
-                className="px-2 py-1.5 hover:bg-paper-bg-elevated text-xs font-mono text-ink-secondary hover:text-ink-primary flex items-center gap-1 transition-colors cursor-pointer rounded-l"
-                title="Mathematical Terminal / REPL (` or Ctrl+\)"
-              >
-                <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                <kbd className="text-[9px] font-mono bg-paper-bg-base px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
-                  `
-                </kbd>
-              </button>
-
-              {/* Bibliographic Concordance Launcher (Ctrl+K) */}
-              <div className="relative">
-                <button
-                  onClick={toggleCommandPalette}
-                  aria-label="Open Command Palette"
-                  className="px-2 py-1.5 hover:bg-paper-bg-elevated text-xs font-serif text-ink-secondary hover:text-ink-primary flex items-center gap-1 transition-colors cursor-pointer"
-                  title="Search Index & Concordance (Ctrl+K)"
-                >
-                  <Command className="w-3.5 h-3.5 text-ink-muted" />
-                  <span className="font-serif hidden xl:inline text-[11px]">Index</span>
-                  <kbd className="text-[9px] font-mono bg-paper-bg-base px-1 rounded-xs border border-paper-border-subtle text-ink-muted">
-                    {isMac ? '⌘K' : 'Ctrl+K'}
-                  </kbd>
-                </button>
-
-                {/* Onboarding hint badge for ⌘K */}
-                {showCmdHint && (
-                  <div
-                    role="status"
-                    onClick={() => {
-                      setShowCmdHint(false);
-                      try {
-                        localStorage.setItem('rvp_seen_cmd_hint', 'true');
-                      } catch {}
-                    }}
-                    className="absolute -bottom-8 right-0 px-2 py-0.5 rounded border border-academic-amber bg-paper-bg-elevated font-mono text-[10px] text-academic-amber shadow-lg animate-fade-in cursor-pointer whitespace-nowrap z-50 flex items-center space-x-1"
-                  >
-                    <span>Press {isMac ? '⌘K' : 'Ctrl+K'} to explore</span>
-                    <span className="text-ink-muted text-[9px] ml-1">✕</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Subtle Web Audio Feedback Mute Toggle */}
-              <button
-                onClick={toggleSound}
-                aria-label={soundEnabled ? 'Mute Audio Click Feedback' : 'Enable Audio Click Feedback'}
-                className={`p-1.5 px-2 transition-colors cursor-pointer ${
-                  soundEnabled
-                    ? 'hover:bg-paper-bg-elevated text-ink-primary'
-                    : 'bg-paper-bg-elevated/60 text-ink-muted'
-                }`}
-                title={soundEnabled ? 'Web Audio Feedback Active (Click to Mute)' : 'Web Audio Feedback Muted (Click to Unmute)'}
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-academic-amber" /> : <VolumeX className="w-3.5 h-3.5" />}
-              </button>
-
-              {/* Aesthetic Mode Toggle */}
-              <MagneticButton>
-                <button
-                  onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
-                  aria-label={
-                    theme === 'night'
-                      ? 'Switch to Warm Archival Paper Mode'
-                      : theme === 'paper'
-                      ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
-                      : 'Switch to Deep Espresso Night Mode'
-                  }
-                  className={`px-2 py-1.5 text-xs font-serif flex items-center gap-1 transition-colors cursor-pointer ${
-                    theme === 'paper'
-                      ? 'bg-paper-bg-elevated text-ink-primary'
-                      : theme === 'amber-crt'
-                      ? 'bg-[#1a1408] text-[#ffd24d]'
-                      : 'hover:bg-paper-bg-elevated text-ink-secondary hover:text-ink-primary'
-                  }`}
-                  title={
-                    theme === 'night'
-                      ? 'Current: Night Study (Click to switch to Archival Paper)'
-                      : theme === 'paper'
-                      ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
-                      : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
-                  }
-                >
-                  {theme === 'paper' ? (
-                    <>
-                      <Sun className="w-3.5 h-3.5 text-academic-amber" />
-                      <span className="hidden xl:inline text-[11px] font-serif">Paper</span>
-                    </>
-                  ) : theme === 'amber-crt' ? (
-                    <>
-                      <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                      <span className="hidden xl:inline text-[11px] font-serif">CRT</span>
-                    </>
-                  ) : (
-                    <>
-                      <Moon className="w-3.5 h-3.5 text-academic-amber" />
-                      <span className="hidden xl:inline text-[11px] font-serif">Study</span>
-                    </>
-                  )}
-                </button>
-              </MagneticButton>
-
-              {/* Visual Dynamics Toggle */}
-              <button
-                onClick={toggleVisualEffects}
-                aria-label={visualEffectsEnabled ? 'Disable Visual Effects' : 'Enable Visual Effects'}
-                className={`p-1.5 px-2 transition-colors cursor-pointer ${
-                  visualEffectsEnabled
-                    ? 'hover:bg-paper-bg-elevated text-ink-primary'
-                    : 'bg-paper-bg-elevated/60 text-ink-muted'
-                }`}
-                title={visualEffectsEnabled ? 'Pause Mathematical Canvas Dynamics' : 'Resume Mathematical Canvas Dynamics'}
-              >
-                {visualEffectsEnabled ? <Eye className="w-3.5 h-3.5 text-ink-secondary" /> : <EyeOff className="w-3.5 h-3.5" />}
-              </button>
-
-              {/* Calm Mode Toggle */}
-              <button
-                onClick={toggleCalmMode}
-                data-testid="navbar-calm-toggle"
-                aria-pressed={calmMode}
-                aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
-                className={`px-2 py-1.5 text-xs font-mono flex items-center gap-1 transition-colors cursor-pointer rounded-r ${
-                  calmMode
-                    ? 'bg-academic-amber/15 text-academic-amber font-semibold'
-                    : 'hover:bg-paper-bg-elevated text-ink-secondary hover:text-ink-primary'
-                }`}
-                title={calmMode ? 'Calm Mode Active — Click to restore fluid motion' : 'Enable Calm Mode (reduces motion, grain, glow & parallax)'}
-              >
-                <PauseCircle className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline text-[11px]">Calm</span>
-              </button>
-            </div>
-
-            {/* Academic Dossier / CV Vector PDF Download */}
-            <MagneticButton>
-              <a
-                href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
-                download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
-                onClick={(e) => {
-                  playClick(900);
-                  e.preventDefault();
-                  void import('../../utils/generatePdfCv')
-                    .then((m) => m.downloadPdfCv())
-                    .catch(() => {});
-                }}
-                className="px-2.5 py-1.5 rounded bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-academic-amber/50 hover:border-academic-amber text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-                title="Download official Academic Dossier & Curriculum Vitae (Vector PDF)"
-              >
-                <FileDown className="w-3.5 h-3.5 text-academic-amber" />
-                <span>CV</span>
-              </a>
-            </MagneticButton>
-          </div>
-
-          {/* Mobile Menu & Quick Controls */}
-          <div className="flex items-center space-x-1.5 lg:hidden">
-            <button
-              onClick={toggleTerminal}
-              aria-label="Open Mathematical Terminal"
-              className="p-1.5 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-academic-amber hover:text-ink-primary"
-              title="Mathematical Terminal"
-            >
-              <TerminalIcon className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={toggleSound}
-              aria-label="Toggle Mute"
-              className="p-1.5 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-ink-secondary hover:text-ink-primary"
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4 text-academic-amber" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-
             <button
               onClick={toggleCommandPalette}
               aria-label="Open Command Palette"
-              className="p-1.5 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-ink-secondary hover:text-ink-primary sm:hidden"
+              className="px-2.5 py-1 rounded-xs border border-paper-border-subtle bg-paper-bg-subtle hover:bg-paper-bg-elevated text-xs font-serif text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Search archive & quick actions (Ctrl+K)"
             >
-              <Command className="w-4 h-4 text-ink-muted" />
+              <Search className="w-3.5 h-3.5 text-ink-muted" />
+              <span className="hidden xl:inline text-[11px]">Search</span>
+              <kbd className="text-[10px] font-mono text-ink-muted">
+                {isMac ? '⌘K' : 'Ctrl+K'}
+              </kbd>
+            </button>
+
+            <button
+              onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
+              aria-label={
+                theme === 'night'
+                  ? 'Switch to Warm Archival Paper Mode'
+                  : theme === 'paper'
+                  ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
+                  : 'Switch to Deep Espresso Night Mode'
+              }
+              className={`px-2.5 py-1 rounded-xs border border-paper-border-subtle text-xs font-serif inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                theme === 'paper'
+                  ? 'bg-paper-bg-elevated text-ink-primary'
+                  : theme === 'amber-crt'
+                  ? 'bg-[#1a1408] text-[#ffd24d]'
+                  : 'bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-secondary hover:text-ink-primary'
+              }`}
+              title={
+                theme === 'night'
+                  ? 'Current: Night Study (Click to switch to Archival Paper)'
+                  : theme === 'paper'
+                  ? 'Current: Archival Paper (Click to switch to Amber Phosphor CRT)'
+                  : 'Current: DEC VT220 Amber CRT (Click to switch to Night Study)'
+              }
+            >
+              {theme === 'paper' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-academic-amber" />
+                  <span className="hidden xl:inline text-[11px]">Paper</span>
+                </>
+              ) : theme === 'amber-crt' ? (
+                <>
+                  <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
+                  <span className="hidden xl:inline text-[11px]">CRT</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-academic-amber" />
+                  <span className="hidden xl:inline text-[11px]">Study</span>
+                </>
+              )}
+            </button>
+
+            <a
+              href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
+              download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
+              onClick={(e) => {
+                playClick(900);
+                e.preventDefault();
+                void import('../../utils/generatePdfCv')
+                  .then((m) => m.downloadPdfCv())
+                  .catch(() => {});
+              }}
+              className="px-2.5 py-1 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-academic-amber/50 hover:border-academic-amber text-xs font-mono inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              title="Download Curriculum Vitae (Vector PDF)"
+            >
+              <FileDown className="w-3.5 h-3.5 text-academic-amber" />
+              <span>CV</span>
+            </a>
+          </div>
+
+          {/* Mobile Quick Actions */}
+          <div className="flex items-center space-x-1.5 lg:hidden">
+            <button
+              onClick={toggleCommandPalette}
+              aria-label="Open Command Palette"
+              className="p-1.5 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-ink-secondary hover:text-ink-primary"
+            >
+              <Search className="w-4 h-4 text-ink-muted" />
             </button>
 
             <button
@@ -447,7 +308,7 @@ export const Navbar: React.FC = () => {
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
               aria-label="Toggle menu"
-              className="p-2 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-ink-secondary hover:text-ink-primary cursor-pointer"
+              className="p-1.5 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-ink-secondary hover:text-ink-primary cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -455,7 +316,7 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Journal Index Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-b border-paper-border-strong bg-paper-bg-base/95 px-4 pt-3 pb-6 space-y-3 shadow-lg animate-panel-slide">
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile Journal Navigation">
@@ -482,7 +343,7 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          <div className="pt-2 border-t border-paper-border-subtle flex flex-col space-y-2">
+          <div className="pt-2 border-t border-paper-border-subtle flex items-center justify-between gap-2">
             <a
               href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
               download="Rajveersinh_Vishal_Pardeshi_CV.pdf"
@@ -494,65 +355,40 @@ export const Navbar: React.FC = () => {
                   .then((m) => m.downloadPdfCv())
                   .catch(() => {});
               }}
-              className="w-full py-2 px-3 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center justify-center space-x-2 cursor-pointer"
+              className="flex-1 py-2 px-3 rounded-xs bg-paper-bg-subtle hover:bg-paper-bg-elevated text-ink-primary border border-paper-border-strong text-xs font-serif flex items-center justify-center space-x-2 cursor-pointer"
             >
               <FileDown className="w-4 h-4 text-ink-muted" />
-              <span>Download Official CV (PDF)</span>
+              <span>Download CV (PDF)</span>
             </a>
 
-            <div className="flex items-center justify-between px-1 pt-1 text-xs font-serif text-ink-muted">
-              <button
-                onClick={cycleTheme}
-                aria-label={
-                  theme === 'night'
-                    ? 'Switch to Warm Archival Paper Mode'
-                    : theme === 'paper'
-                    ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
-                    : 'Switch to Deep Espresso Night Mode'
-                }
-                className="flex items-center space-x-1.5 py-1 px-2 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle cursor-pointer"
-              >
-                {theme === 'paper' ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-academic-amber" />
-                    <span>Archival Paper</span>
-                  </>
-                ) : theme === 'amber-crt' ? (
-                  <>
-                    <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span>Amber CRT</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-academic-amber" />
-                    <span>Night Study</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                onClick={toggleVisualEffects}
-                aria-label={visualEffectsEnabled ? 'Disable Visual Effects' : 'Enable Visual Effects'}
-                className="flex items-center space-x-1.5 py-1 px-2 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle cursor-pointer"
-              >
-                {visualEffectsEnabled ? <Eye className="w-3.5 h-3.5 text-academic-amber" /> : <EyeOff className="w-3.5 h-3.5 text-ink-muted" />}
-                <span>{visualEffectsEnabled ? 'Dynamics Active' : 'Dynamics Paused'}</span>
-              </button>
-
-              <button
-                onClick={toggleCalmMode}
-                aria-pressed={calmMode}
-                aria-label={calmMode ? 'Disable Calm Mode' : 'Enable Calm Mode'}
-                className={`flex items-center space-x-1.5 py-1 px-2 rounded-xs border cursor-pointer ${
-                  calmMode
-                    ? 'border-academic-amber bg-academic-amber/15 text-academic-amber font-semibold'
-                    : 'bg-paper-bg-subtle border-paper-border-subtle text-ink-muted'
-                }`}
-              >
-                <PauseCircle className="w-3.5 h-3.5" />
-                <span>{calmMode ? 'Calm On' : 'Calm Off'}</span>
-              </button>
-            </div>
+            <button
+              onClick={(e) => cycleTheme({ x: e.clientX, y: e.clientY })}
+              aria-label={
+                theme === 'night'
+                  ? 'Switch to Warm Archival Paper Mode'
+                  : theme === 'paper'
+                  ? 'Exit Reading Mode (Switch to Amber Phosphor CRT Mode)'
+                  : 'Switch to Deep Espresso Night Mode'
+              }
+              className="py-2 px-3 rounded-xs bg-paper-bg-subtle border border-paper-border-subtle text-xs font-serif text-ink-secondary flex items-center space-x-1.5 cursor-pointer"
+            >
+              {theme === 'paper' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-academic-amber" />
+                  <span>Paper</span>
+                </>
+              ) : theme === 'amber-crt' ? (
+                <>
+                  <TerminalIcon className="w-3.5 h-3.5 text-academic-amber" />
+                  <span>CRT</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-academic-amber" />
+                  <span>Study</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       )}

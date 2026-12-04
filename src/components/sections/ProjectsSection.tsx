@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { projectsData } from '../../data';
 import type { ProjectEntry } from '../../types/content';
 import { ProjectVisualDemo } from '../visuals/ProjectVisualDemo';
 import { ProjectCardPreview } from '../visuals/ProjectHoverPreview';
 import { NumLangLoweringWalkthrough } from '../visuals/NumLangLoweringWalkthrough';
-import { LazyViewportPanel } from '../common/LazyViewportSection';
+import { ModuleLoadingFallback } from '../common/LazyViewportSection';
 import { scheduleOnce } from '../../utils/rafScheduler';
 
 const LazyNumLangReplEvaluator = lazy(() =>
@@ -16,7 +16,6 @@ const LazyNumLangReplEvaluator = lazy(() =>
 import { TiltCard } from '../common/TiltCard';
 import { MaskedReveal } from '../common/MaskedReveal';
 import { AcademicPopover } from '../common/AcademicPopover';
-import { AsciiFrame } from '../common/AsciiFrame';
 import { AsciiDecodeText } from '../common/AsciiDecodeText';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useIntersectionObserver } from '../../utils/intersectionObserver';
@@ -40,7 +39,7 @@ import { GithubIcon } from '../common/BrandIcons';
 export const ProjectsSection: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectEntry | null>(null);
-  const [modalTab, setModalTab] = useState<'overview' | 'walkthrough'>('overview');
+  const [modalTab, setModalTab] = useState<'overview' | 'walkthrough' | 'repl'>('overview');
   const [copiedLink, setCopiedLink] = useState(false);
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
   const [sheetTranslateY, setSheetTranslateY] = useState(0);
@@ -187,7 +186,7 @@ export const ProjectsSection: React.FC = () => {
 
   const handleOpenProject = (
     project: ProjectEntry,
-    initialTab: 'overview' | 'walkthrough' = 'overview',
+    initialTab: 'overview' | 'walkthrough' | 'repl' = 'overview',
     sourceEl?: HTMLElement | null
   ) => {
     playClick(620);
@@ -269,8 +268,6 @@ export const ProjectsSection: React.FC = () => {
     return true;
   };
 
-  const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-
   const featuredProjects = projectsData.filter((p) => p.isFeatured && filterByCategory(p));
   const additionalProjects = projectsData.filter((p) => !p.isFeatured && filterByCategory(p));
 
@@ -285,68 +282,50 @@ export const ProjectsSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          03
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
-          <div className="space-y-3">
-            <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-              § 3
+          <div className="space-y-2">
+            <div className="text-xs font-mono tracking-wider text-ink-muted">
+              03 / Projects
             </div>
             <h2 className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
               <MaskedReveal as="span" wordByWord>
-                § 3. Computational Treatises &amp; Verified Algorithms
+                Projects &amp; Research Repositories
               </MaskedReveal>
             </h2>
-            <MaskedReveal delayMs={150}>
-              <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-                Projects &amp; Research Repositories — Mechanized Compilers, Algorithmic Lattices, and Discrete Physical Simulations
-              </p>
-            </MaskedReveal>
+            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+              Verified compilers, optimization algorithms, and discrete physical simulations
+            </p>
           </div>
 
-          {/* Filter Catalog Ribbon */}
-          <div className="flex flex-wrap gap-1.5 p-1 rounded border border-paper-border-strong bg-paper-bg-subtle self-start md:self-auto shadow-xs">
+          {/* Category Filter */}
+          <div className="flex flex-wrap gap-1.5 p-1 rounded border border-paper-border-subtle bg-paper-bg-subtle self-start md:self-auto">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => handleFilterChange(cat)}
                 className={`px-3 py-1.5 text-xs font-mono rounded transition-colors cursor-pointer flex items-center space-x-1.5 ${
                   activeCategory === cat
-                    ? 'bg-academic-amber text-paper-bg-base font-bold shadow-xs'
+                    ? 'bg-academic-amber text-paper-bg-base font-bold'
                     : 'text-ink-secondary hover:text-ink-primary hover:bg-paper-bg-elevated'
                 }`}
               >
                 <span>{cat}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                    activeCategory === cat
-                      ? 'bg-paper-bg-base/20 text-paper-bg-base'
-                      : 'bg-paper-bg-base border border-paper-border-subtle text-ink-muted'
-                  }`}
-                >
-                  ({categoryCounts[cat] || 0})
-                </span>
+                <span className="text-[10px] opacity-75">({categoryCounts[cat] || 0})</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* ASYMMETRIC BENTO GRID WITH NUMLANG AS PRIMARY ANCHOR */}
+        {/* FEATURED PROJECTS */}
         <div className="space-y-6">
-          <div className="flex items-center space-x-2 text-xs font-mono text-ink-muted uppercase tracking-wider">
+          <div className="flex items-center space-x-2 text-xs font-mono text-ink-muted tracking-wider">
             <BookOpen className="w-4 h-4 text-academic-amber" />
-            <span className="font-semibold">Core Research Monographs — Asymmetric Bento Architecture</span>
+            <span className="font-semibold">Featured Work</span>
           </div>
 
-          {/* NUMLANG: Signature Hero Anchor (Top Full-Width Bento Anchor) */}
+          {/* NUMLANG: Featured Lead Project */}
           {numlangProject && (
             <TiltCard
               key={numlangProject.id}
@@ -363,21 +342,13 @@ export const ProjectsSection: React.FC = () => {
                   handleOpenProject(numlangProject);
                 }
               }}
-              className="w-full rounded border-2 border-academic-amber/60 bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-visible group shadow-md cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+              className="w-full rounded border border-academic-amber/50 bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-visible group shadow-sm cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
             >
-              <div className="p-6 sm:p-8 space-y-6">
+              <div className="p-6 sm:p-8 space-y-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <span className="text-[10px] font-mono px-2.5 py-0.5 rounded border border-academic-amber bg-academic-amber/15 text-academic-amber font-bold">
-                        PRIMARY RESEARCH ANCHOR • MONOGRAPH I
-                      </span>
-                      <span className="text-[10px] font-mono text-ink-muted">
-                        #1 Verified Compiler
-                      </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-paper-border-strong bg-paper-bg-base text-ink-secondary">
-                        Lean 4 Formal Semantics
-                      </span>
+                    <div className="text-xs font-mono text-academic-amber mb-1.5">
+                      Featured · Verified Compiler · Lean 4 Semantics
                     </div>
                     <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary group-hover:text-academic-amber transition-colors">
                       {numlangProject.name}
@@ -398,7 +369,7 @@ export const ProjectsSection: React.FC = () => {
                           playClick(900);
                         }}
                         aria-label={`View ${numlangProject.name} source on GitHub`}
-                        className="p-2 rounded border border-paper-border-strong bg-paper-bg-base text-ink-secondary hover:text-academic-amber hover:border-academic-amber transition-colors cursor-pointer"
+                        className="p-2 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-secondary hover:text-academic-amber hover:border-academic-amber transition-colors cursor-pointer"
                       >
                         <GithubIcon className="w-4 h-4" />
                       </a>
@@ -410,51 +381,51 @@ export const ProjectsSection: React.FC = () => {
                   {numlangProject.conciseDescription}
                 </p>
 
-                {/* Clean Left Accent Bar (Removed Nested Border Box) */}
-                <div className="border-l-2 border-academic-amber pl-3.5 bg-transparent font-mono text-xs space-y-2.5">
-                  <span className="text-academic-amber font-semibold uppercase tracking-wider text-[10px] block font-serif">
-                    Formal Specification &amp; Inductive Invariant:
+                <div className="border-l-2 border-academic-amber pl-3.5 bg-transparent font-mono text-xs space-y-2">
+                  <span className="text-academic-amber font-semibold text-xs block font-serif">
+                    Formal Specification &amp; Inductive Invariant
                   </span>
                   <p className="leading-relaxed text-ink-secondary font-serif text-xs sm:text-sm">
                     {numlangProject.motivation}
                   </p>
-                  <div className="pt-1 flex items-center">
+                  <div className="pt-0.5 flex items-center">
                     <AcademicPopover type="theorem" id="thm-supercompilation" align="left">
-                      [Supercompilation Contract]
+                      Supercompilation Contract
                     </AcademicPopover>
                   </div>
                 </div>
 
-                {/* Lowering Pipeline Launch Teaser */}
-                <div className="p-3 bg-paper-bg-elevated rounded border border-paper-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center space-x-2 text-xs font-mono text-ink-primary">
-                    <Code2 className="w-4 h-4 text-academic-amber" />
-                    <span>Interactive Step-by-Step Lowering Walkthrough Available</span>
+                {/* Lowering Pipeline & REPL Launch Strip */}
+                <div className="p-3 bg-paper-bg-base rounded border border-paper-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center space-x-2 text-xs font-mono text-ink-secondary">
+                    <Code2 className="w-4 h-4 text-academic-amber shrink-0" />
+                    <span>Interactive AST → SSA walkthrough and live in-browser REPL</span>
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         handleOpenProject(numlangProject, 'walkthrough');
                       }}
-                      className="px-3 py-1.5 rounded bg-academic-amber text-paper-bg-base font-mono text-xs font-bold flex items-center space-x-1.5 hover:opacity-95 transition-opacity cursor-pointer self-start sm:self-auto shadow-xs"
+                      className="px-3 py-1.5 rounded bg-academic-amber text-paper-bg-base font-mono text-xs font-bold flex items-center space-x-1.5 hover:opacity-95 transition-opacity cursor-pointer"
                     >
                       <Cpu className="w-3.5 h-3.5" />
                       <span><AsciiDecodeText text="Launch Lowering Walkthrough" /></span>
                     </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenProject(numlangProject, 'repl');
+                      }}
+                      className="px-3 py-1.5 rounded border border-paper-border-strong bg-paper-bg-subtle hover:border-academic-amber text-ink-primary font-mono text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>Interactive REPL</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Technology Badges */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {numlangProject.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="text-[10px] font-mono px-2.5 py-1 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-muted font-medium"
-                    >
-                      {tech}
-                    </span>
-                  ))}
+                <div className="text-xs font-mono text-ink-muted pt-1">
+                  {numlangProject.technologies.join(' · ')}
                 </div>
               </div>
 
@@ -477,35 +448,7 @@ export const ProjectsSection: React.FC = () => {
             </TiltCard>
           )}
 
-          {/* DEDICATED FULL-WIDTH COMPILER REPL EXECUTION DECK */}
-          {numlangProject && (
-            <div className="w-full rounded border-2 border-academic-amber/50 bg-paper-bg-subtle shadow-md overflow-hidden">
-              <div className="px-4 sm:px-6 py-3 border-b border-paper-border-strong bg-paper-bg-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-2 select-none">
-                <div className="flex items-center space-x-2.5">
-                  <div className="flex space-x-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
-                  </div>
-                  <span className="font-mono text-xs font-bold text-academic-amber uppercase tracking-wider">
-                    [NUMLANG LIVE IN-BROWSER COMPILER PIPELINE &amp; REPL SANDBOX]
-                  </span>
-                </div>
-                <div className="text-[11px] font-mono text-ink-muted flex items-center space-x-2">
-                  <span className="text-academic-amber">● IN-PROCESS JIT</span>
-                  <span>•</span>
-                  <span>Pure In-Browser SSA • Homeomorphic Supercompilation</span>
-                </div>
-              </div>
-              <div className="p-4 sm:p-6 bg-paper-bg-base/70">
-                <LazyViewportPanel label="Loading NumLang Compiler REPL…" minHeightClass="min-h-[280px]">
-                  <LazyNumLangReplEvaluator />
-                </LazyViewportPanel>
-              </div>
-            </div>
-          )}
-
-          {/* Secondary Featured Projects in Asymmetric Bento Grid Beneath NumLang */}
+          {/* Secondary Featured Projects Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             {otherFeatured.map((project, idx) => (
               <div key={project.id} ref={registerCardRef(project.id)} className="col-span-1 flex">
@@ -526,32 +469,17 @@ export const ProjectsSection: React.FC = () => {
                     handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="w-full rounded bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-sm cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="relative w-full rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
-                <AsciiFrame
-                  titleLeft={`ID: ${project.id.toUpperCase()}`}
-                  titleRight={project.category.includes('Compiler') ? 'ℝ⁴ • SSA' : 'Ω • ALGO'}
-                  footerLeft={project.status}
-                  footerRight="▼ 48ms"
-                  className="h-full flex flex-col justify-between"
-                >
-                  <div className="p-4 sm:p-5 space-y-4">
+                  <div className="p-5 sm:p-6 space-y-4 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center space-x-2 mb-1.5">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-paper-border-strong bg-paper-bg-base text-academic-amber font-bold">
-                            Monograph {romanNumerals[project.priority - 1] || project.priority}
-                          </span>
-                          <span className="text-[10px] font-mono text-ink-muted">
-                            #{project.priority}
-                          </span>
-                        </div>
+                        <span className="text-[11px] text-ink-muted font-mono block mb-1">
+                          {project.category}
+                        </span>
                         <h3 className="font-serif text-xl font-bold text-ink-primary group-hover:text-academic-amber transition-colors">
                           {project.name}
                         </h3>
-                        <span className="text-xs text-ink-muted font-mono block mt-1">
-                          {project.category}
-                        </span>
                       </div>
 
                       {project.githubUrl && (
@@ -564,81 +492,70 @@ export const ProjectsSection: React.FC = () => {
                             playClick(900);
                           }}
                           aria-label={`View ${project.name} source on GitHub`}
-                          className="p-1.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-secondary hover:text-academic-amber hover:border-academic-amber transition-colors cursor-pointer"
+                          className="p-1.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-secondary hover:text-academic-amber hover:border-academic-amber transition-colors cursor-pointer shrink-0"
                         >
                           <GithubIcon className="w-4 h-4" />
                         </a>
                       )}
                     </div>
 
-                    <p className="text-xs text-ink-secondary font-serif leading-relaxed line-clamp-3">
+                    <p className="text-xs sm:text-sm text-ink-secondary font-serif leading-relaxed line-clamp-3">
                       {project.conciseDescription}
                     </p>
 
-                    <div className="border-l-2 border-academic-amber pl-3.5 bg-transparent font-mono text-[11px] text-ink-muted space-y-1">
-                      <span className="text-academic-amber font-semibold uppercase tracking-wider text-[9px] block font-serif">
-                        Theoretical Invariant:
+                    <div className="border-l-2 border-academic-amber pl-3 bg-transparent font-mono text-[11px] text-ink-muted space-y-1">
+                      <span className="text-academic-amber font-semibold text-[11px] block font-serif">
+                        Key Invariant
                       </span>
                       <p className="line-clamp-2 leading-relaxed text-ink-secondary">{project.motivation}</p>
                     </div>
 
-                    {/* Tailored Visual Demonstration Mini Preview */}
                     {project.id === 'omni-toolkit' && (
-                      <div className="p-2.5 rounded bg-black/60 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
-                        <div className="text-ink-muted flex items-center space-x-1">
-                          <span className="text-academic-amber">$</span>
-                          <span>omni convert records.json --to csv && omni bench</span>
-                        </div>
-                        <div className="text-emerald-400 font-semibold">✓ Zero-dependency format transform &amp; equation AST</div>
-                        <div className="text-academic-amber/90">» Modular core engines ↔ Rust &amp; Python CLI drivers</div>
+                      <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
+                        <div className="text-ink-muted">$ omni convert records.json --to csv &amp;&amp; omni bench</div>
+                        <div className="text-academic-amber">Zero-dependency format transform &amp; equation AST</div>
                       </div>
                     )}
 
                     {project.id === 'terrain-erosion-engine' && (
-                      <div className="p-2.5 rounded bg-black/50 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
+                      <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
                         <div className="flex items-center justify-between text-academic-amber">
-                          <span className="font-bold">∂h/∂t = -∇·(q_s) + D∇²h</span>
-                          <span className="text-[9px] text-ink-muted">256×256 grid</span>
+                          <span>∂h/∂t = -∇·(q_s) + D∇²h</span>
+                          <span className="text-ink-muted">256×256 grid</span>
                         </div>
-                        <div className="text-ink-secondary text-[10px]">Hydraulic droplet transport &amp; thermal talus weathering</div>
+                        <div className="text-ink-secondary">Hydraulic droplet transport &amp; talus weathering</div>
                       </div>
                     )}
 
                     {project.id === 'umbra' && (
-                      <div className="p-2 rounded bg-black/50 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
-                        <div className="text-academic-amber font-semibold">Reported Audit • 70 / 70 Checks Passed</div>
-                        <div className="text-ink-muted">88.67% branch coverage (&gt;85% threshold) • Panic-free Result&lt;T, E&gt;</div>
+                      <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
+                        <div className="text-academic-amber">Reported Audit · 70 / 70 Checks Passed</div>
+                        <div className="text-ink-muted">88.67% branch coverage · Panic-free Result&lt;T, E&gt;</div>
                       </div>
                     )}
 
                     {project.id === 'docutrust' && (
-                      <div className="p-2 rounded bg-black/50 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
-                        <div className="text-sky-400/90 font-semibold">SHA-256 Merkle Root ⊢ Offline Signature</div>
-                        <div className="text-ink-muted">Verified Cryptographic Timestamp Invariant</div>
+                      <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
+                        <div className="text-academic-amber">SHA-256 Merkle Root ⊢ Offline Signature</div>
+                        <div className="text-ink-muted">Deterministic cryptographic timestamp verification</div>
                       </div>
                     )}
 
                     {project.metricsAuditNote && (
-                      <div className="text-[10px] font-mono text-ink-muted flex items-center space-x-1.5 bg-paper-bg-elevated p-2 rounded border border-paper-border-subtle">
+                      <div className="text-[11px] font-mono text-ink-muted flex items-center space-x-1.5 pt-1">
                         <Info className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
                         <span className="line-clamp-1">{project.metricsAuditNote}</span>
                       </div>
                     )}
 
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {project.technologies.slice(0, 4).map((tech) => (
-                        <span
-                          key={tech}
-                          className="text-[10px] font-mono px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-muted"
-                        >
-                          {tech}
-                        </span>
-                      ))}
+                    <div className="text-[11px] font-mono text-ink-muted pt-1">
+                      {project.technologies.slice(0, 4).join(' · ')}
                     </div>
-                    <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
                   </div>
 
-                  <div className="px-4 sm:px-5 py-3 border-t border-paper-border-subtle bg-paper-bg-base flex items-center justify-between">
+                  <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
+
+                  <div className="px-5 sm:px-6 py-3 border-t border-paper-border-subtle bg-paper-bg-base flex items-center justify-between">
                     <div className="flex items-center space-x-1.5 text-[11px] font-mono text-ink-muted">
                       <ShieldCheck className="w-3.5 h-3.5 text-ink-muted" />
                       <span>{project.status}</span>
@@ -654,7 +571,6 @@ export const ProjectsSection: React.FC = () => {
                       <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
                     </button>
                   </div>
-                </AsciiFrame>
               </TiltCard>
               </MaskedReveal>
               </div>
@@ -662,11 +578,11 @@ export const ProjectsSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Additional Algorithmic Treatises */}
+        {/* Additional Repositories */}
         <div className="space-y-4 pt-6">
-          <div className="flex items-center space-x-2 text-xs font-mono text-ink-muted uppercase tracking-wider">
+          <div className="flex items-center space-x-2 text-xs font-mono text-ink-muted tracking-wider">
             <Layers className="w-4 h-4 text-academic-amber" />
-            <span className="font-semibold">Additional Research &amp; Algorithmic Repositories</span>
+            <span className="font-semibold">Additional Projects</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -688,19 +604,16 @@ export const ProjectsSection: React.FC = () => {
                     handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="w-full p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="relative w-full p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 overflow-hidden shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex items-center space-x-2 mb-1">
-                      <span className="text-[10px] font-mono text-ink-muted font-semibold">
-                        Treatise {romanNumerals[5 + idx] || `${idx + 6}`}
-                      </span>
-                    </div>
+                    <span className="text-[11px] text-ink-muted font-mono block mb-0.5">
+                      {project.category}
+                    </span>
                     <h4 className="font-serif text-lg font-bold text-ink-primary hover:text-academic-amber transition-colors">
                       {project.name}
                     </h4>
-                    <span className="text-xs text-ink-muted font-mono">{project.category}</span>
                   </div>
 
                   <div className="flex items-center space-x-1.5">
@@ -733,11 +646,10 @@ export const ProjectsSection: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-xs text-ink-secondary font-serif leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink-secondary font-serif leading-relaxed">
                   {project.conciseDescription}
                 </p>
 
-                {/* Tailored Compact Formula / Mechanism Preview */}
                 {(() => {
                   const previewMeta: Record<string, { label: string; detail: string }> = {
                     'adhp-cspp': {
@@ -768,8 +680,8 @@ export const ProjectsSection: React.FC = () => {
                   const meta = previewMeta[project.id];
                   if (!meta) return null;
                   return (
-                    <div className="p-2 rounded bg-black/45 border border-paper-border-subtle font-mono text-[10px] space-y-0.5 select-none">
-                      <div className="text-academic-amber font-semibold truncate">{meta.label}</div>
+                    <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
+                      <div className="text-academic-amber truncate">{meta.label}</div>
                       <div className="text-ink-muted truncate">{meta.detail}</div>
                     </div>
                   );
@@ -777,16 +689,9 @@ export const ProjectsSection: React.FC = () => {
 
                 <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
 
-                <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle">
-                  <div className="flex flex-wrap gap-1">
-                    {project.technologies.slice(0, 4).map((tech) => (
-                      <span
-                        key={tech}
-                        className="text-[10px] font-mono px-2 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-muted"
-                      >
-                        {tech}
-                      </span>
-                    ))}
+                <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle gap-2">
+                  <div className="text-[11px] font-mono text-ink-muted truncate">
+                    {project.technologies.slice(0, 4).join(' · ')}
                   </div>
 
                   <button
@@ -794,7 +699,7 @@ export const ProjectsSection: React.FC = () => {
                       e.stopPropagation();
                       handleOpenProject(project);
                     }}
-                    className="text-[11px] font-mono text-academic-amber hover:text-ink-primary font-semibold flex items-center space-x-0.5 transition-colors cursor-pointer"
+                    className="text-[11px] font-mono text-academic-amber hover:text-ink-primary font-semibold flex items-center space-x-0.5 transition-colors cursor-pointer shrink-0"
                   >
                     <span>Inspect</span>
                     <ChevronRight className="w-3 h-3" />
@@ -807,7 +712,7 @@ export const ProjectsSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Project Detail Modal — Treatise Specification & Structural Proof Viewer */}
+        {/* Project Detail Modal */}
         {selectedProject &&
           (typeof document !== 'undefined'
             ? createPortal(
@@ -835,14 +740,14 @@ export const ProjectsSection: React.FC = () => {
                     <div className="w-12 h-1.5 bg-ink-muted/40 rounded-full mx-auto my-2 sm:hidden shrink-0 cursor-grab active:cursor-grabbing" aria-hidden="true" />
 
                     {/* Modal Header */}
-                    <div className="px-4 sm:px-6 py-4 border-b-2 border-paper-border-strong bg-paper-bg-base flex items-center justify-between shrink-0">
+                    <div className="px-4 sm:px-6 py-4 border-b border-paper-border-strong bg-paper-bg-base flex items-center justify-between shrink-0 gap-3">
                       <div className="min-w-0 pr-3">
-                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
-                          <span className="text-[10px] sm:text-xs font-mono text-academic-amber font-bold tracking-wider">
-                            [PROJECT SPECIFICATION RECORD]
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <span className="text-xs font-mono text-academic-amber">
+                            Specification
                           </span>
-                          <span className="text-[10px] sm:text-xs text-ink-muted font-mono">
-                            Status: {selectedProject.status}
+                          <span className="text-xs text-ink-muted font-mono">
+                            · {selectedProject.status}
                           </span>
                         </div>
                         <h3 className="text-xl sm:text-2xl font-bold font-serif text-ink-primary truncate">
@@ -853,8 +758,7 @@ export const ProjectsSection: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="flex items-center space-x-2 shrink-0">
-                        {/* NumLang Lowering Walkthrough Toggle Tab */}
+                      <div className="flex items-center space-x-2 shrink-0 flex-wrap justify-end gap-y-2">
                         {selectedProject.id === 'numlang' && (
                           <div className="flex items-center space-x-1 bg-paper-bg-subtle p-1 rounded border border-paper-border-subtle mr-1">
                             <button
@@ -864,7 +768,7 @@ export const ProjectsSection: React.FC = () => {
                               }}
                               className={`px-2.5 py-1 text-xs font-mono rounded cursor-pointer transition-colors ${
                                 modalTab === 'overview'
-                                  ? 'bg-academic-amber text-paper-bg-base font-bold shadow-xs'
+                                  ? 'bg-academic-amber text-paper-bg-base font-bold'
                                   : 'text-ink-secondary hover:text-ink-primary'
                               }`}
                             >
@@ -877,11 +781,24 @@ export const ProjectsSection: React.FC = () => {
                               }}
                               className={`px-2.5 py-1 text-xs font-mono rounded cursor-pointer transition-colors ${
                                 modalTab === 'walkthrough'
-                                  ? 'bg-academic-amber text-paper-bg-base font-bold shadow-xs'
+                                  ? 'bg-academic-amber text-paper-bg-base font-bold'
                                   : 'text-ink-secondary hover:text-ink-primary'
                               }`}
                             >
                               Lowering Walkthrough
+                            </button>
+                            <button
+                              onClick={() => {
+                                playClick(1050);
+                                setModalTab('repl');
+                              }}
+                              className={`px-2.5 py-1 text-xs font-mono rounded cursor-pointer transition-colors ${
+                                modalTab === 'repl'
+                                  ? 'bg-academic-amber text-paper-bg-base font-bold'
+                                  : 'text-ink-secondary hover:text-ink-primary'
+                              }`}
+                            >
+                              Interactive REPL
                             </button>
                           </div>
                         )}
@@ -909,9 +826,14 @@ export const ProjectsSection: React.FC = () => {
                     {/* Modal Body — Responsive Split Layout */}
                     <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
                       {selectedProject.id === 'numlang' && modalTab === 'walkthrough' ? (
-                        /* NumLang Lowering Walkthrough interactive component */
                         <div>
                           <NumLangLoweringWalkthrough />
+                        </div>
+                      ) : selectedProject.id === 'numlang' && modalTab === 'repl' ? (
+                        <div>
+                          <Suspense fallback={<ModuleLoadingFallback label="Loading NumLang Compiler REPL…" minHeightClass="min-h-[300px]" />}>
+                            <LazyNumLangReplEvaluator />
+                          </Suspense>
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

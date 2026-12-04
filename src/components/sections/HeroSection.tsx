@@ -299,16 +299,13 @@ export const HeroSection: React.FC = () => {
           style={prefersReducedMotion ? undefined : { animationDelay: '0ms' }}
         >
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-ink-muted">
-            <span className="font-bold tracking-wider uppercase text-ink-primary">RVP</span>
-            <span>•</span>
+            <span className="font-bold tracking-wider uppercase text-ink-primary">R. V. Pardeshi</span>
+            <span>·</span>
             <span>{profileData.professionalIdentity}</span>
-            <span>•</span>
-            <span>Pune, India</span>
-            <span>•</span>
+            <span>·</span>
             <span>Age {profileData.age}</span>
           </div>
 
-          {/* Real-time editorial telemetry ticker */}
           <div className="pointer-events-auto">
             <HeroTelemetryTicker />
           </div>
@@ -321,18 +318,6 @@ export const HeroSection: React.FC = () => {
           }`}
           style={prefersReducedMotion ? undefined : { animationDelay: '150ms' }}
         >
-          {/* Ambient Drifting Proof Fragment & SSA Stream */}
-          <div
-            aria-hidden="true"
-            className="absolute -top-4 sm:-top-8 right-2 sm:right-6 pointer-events-none select-none text-[10px] sm:text-xs font-mono text-ink-dim/15 dark:text-ink-dim/20 space-y-1 hidden sm:block animate-pulse text-right"
-            style={{ animationDuration: '7s' }}
-          >
-            <div>∀ n : ℕ, fib(n) ≥ φⁿ⁻²</div>
-            <div>∂² = 0 ⊢ H*(K, ∂)</div>
-            <div>L(λ*) = max_λ &#123; min_x L(x, λ) &#125;</div>
-            <div>SSA[L₁: φ(v₀, v₁)] ⇓ codegen</div>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-8 space-y-4">
               <div className="space-y-1 pointer-events-auto select-none">
@@ -464,49 +449,25 @@ export const HeroSection: React.FC = () => {
           </div>
         </div>
 
-        {/* BOTTOM NAVIGATION & CV DOWNLOAD */}
+        {/* BOTTOM PRIMARY CTAs */}
         <div
-          className={`pt-6 border-t border-paper-border-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pointer-events-auto ${
+          className={`pt-6 border-t border-paper-border-subtle flex flex-wrap items-center justify-between gap-4 pointer-events-auto ${
             prefersReducedMotion ? '' : 'animate-fade-in'
           }`}
           style={prefersReducedMotion ? undefined : { animationDelay: '300ms' }}
         >
-          {/* Research links — plain text with arrow morph */}
-          <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm font-mono text-ink-primary">
-            <MagneticButton>
-              <a
-                href="#research-interests"
-                onClick={() => playClick(800)}
-                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
-              >
-                <span>View Research</span>
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
-              </a>
-            </MagneticButton>
+          <div className="flex flex-wrap items-center gap-3">
             <MagneticButton>
               <a
                 href="#projects"
                 onClick={() => playClick(820)}
-                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
+                className="px-4 py-2 rounded-xs bg-academic-amber/15 hover:bg-academic-amber/25 border border-academic-amber/50 text-ink-primary font-mono text-xs transition-colors inline-flex items-center space-x-2 cursor-pointer"
               >
-                <span>Projects</span>
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
+                <span>Explore Projects</span>
+                <span className="font-serif text-academic-amber">→</span>
               </a>
             </MagneticButton>
-            <MagneticButton>
-              <a
-                href="#preprints"
-                onClick={() => playClick(840)}
-                className="hover:text-academic-amber transition-colors flex items-center space-x-1.5 group cursor-pointer"
-              >
-                <span>Preprints</span>
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-1 text-ink-muted group-hover:text-academic-amber font-serif">⟶</span>
-              </a>
-            </MagneticButton>
-          </div>
 
-          {/* Bottom-right CV download — ghost/outline only, small */}
-          <div className="flex items-center space-x-4">
             <MagneticButton>
               <a
                 href="./Rajveersinh_Vishal_Pardeshi_CV.pdf"
@@ -518,24 +479,23 @@ export const HeroSection: React.FC = () => {
                     .then((m) => m.downloadPdfCv())
                     .catch(() => {});
                 }}
-                className="px-3 py-1.5 rounded-xs border border-paper-border-strong hover:border-academic-amber text-ink-secondary hover:text-ink-primary font-mono text-xs transition-colors flex items-center space-x-1.5 cursor-pointer shadow-xs"
+                className="px-4 py-2 rounded-xs border border-paper-border-strong hover:border-academic-amber text-ink-secondary hover:text-ink-primary font-mono text-xs transition-colors inline-flex items-center space-x-1.5 cursor-pointer"
                 title="Download locally compiled Curriculum Vitae vector PDF"
               >
                 <FileDown className="w-3.5 h-3.5 text-ink-muted" />
                 <span>Download CV (PDF)</span>
               </a>
             </MagneticButton>
-
-            {/* Subtle scroll link to § 1 */}
-            <a
-              href="#about"
-              onClick={() => playClick(700)}
-              aria-label="Scroll down to About section"
-              className="p-1.5 rounded-xs text-ink-muted hover:text-ink-primary transition-colors hidden md:inline-flex cursor-pointer"
-            >
-              <ArrowDown className="w-4 h-4" />
-            </a>
           </div>
+
+          <a
+            href="#about"
+            onClick={() => playClick(700)}
+            aria-label="Scroll down to About section"
+            className="p-1.5 rounded-xs text-ink-muted hover:text-ink-primary transition-colors hidden md:inline-flex cursor-pointer"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </a>
         </div>
       </div>
 

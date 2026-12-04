@@ -141,38 +141,28 @@ export const ResearchInterestsSection: React.FC = () => {
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative">
-        {/* Oversized Low-Contrast Display Numeral */}
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          02
-        </div>
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-10 relative">
         {/* Section Header */}
-        <div className="space-y-3 relative z-10">
-          <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
-            § 2
+        <div className="space-y-2 relative z-10">
+          <div className="text-xs font-mono tracking-wider text-ink-muted">
+            02 / Research
           </div>
           <h2
-            aria-label="§ 2. Theoretical Program &amp; Axiomatic Classification"
+            aria-label="Research Directions"
             className="scroll-heading-reveal font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight"
           >
             <MaskedReveal as="span" wordByWord>
-              § 2. Theoretical Program &amp; Axiomatic Classification
+              Research Directions
             </MaskedReveal>
           </h2>
-          <MaskedReveal delayMs={150}>
-            <p className="font-serif italic text-ink-muted text-sm sm:text-base">
-              Theoretical Mathematics &amp; Research Directions — Interconnected Axiomatic Lattice
-            </p>
-          </MaskedReveal>
+          <p className="font-serif italic text-ink-muted text-sm sm:text-base">
+            Interconnected areas spanning pure mathematics, algorithms, and formal verification
+          </p>
         </div>
 
         {/* Introduction text */}
         <p className="font-serif text-sm text-ink-secondary leading-relaxed max-w-3xl">
-          Research directions are not isolated disciplines but an interconnected lattice. Click or use <kbd className="font-mono text-xs px-1.5 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-primary">[1–9]</kbd> to inspect dynamic structural connections across algorithmic design, formal verification, and topological computation.
+          Click a card or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-primary">1–9</kbd> to highlight structural links across areas.
         </p>
 
         {/* Oxford Rule Divider */}
@@ -249,53 +239,37 @@ export const ResearchInterestsSection: React.FC = () => {
                           >
                             {interest.title}
                           </h3>
-                          <span className="text-[10px] font-mono text-ink-muted">
-                            [{idx + 1}]
+                          <span className="text-[11px] font-mono text-ink-muted">
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
                         </div>
                       </div>
 
-                      {/* Distinct Math Glyph Status Toggle */}
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase font-bold flex items-center space-x-1 transition-colors ${
-                          isSelected
-                            ? 'bg-academic-amber text-paper-bg-base shadow-xs'
-                            : isConnectedToSelected
-                            ? 'bg-paper-bg-base border border-academic-amber/40 text-academic-amber'
-                            : 'bg-paper-bg-elevated border border-paper-border-subtle text-ink-muted'
-                        }`}
-                      >
-                        <span>{isSelected ? '● ⊢ ACTIVE' : isConnectedToSelected ? '○ RELATIONAL' : '○ INSPECT'}</span>
-                      </span>
+                      {(isSelected || isConnectedToSelected) && (
+                        <span
+                          className={`text-[11px] font-mono ${
+                            isSelected ? 'text-academic-amber font-semibold' : 'text-ink-muted'
+                          }`}
+                        >
+                          {isSelected ? 'Selected' : 'Related'}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="font-serif text-xs text-ink-secondary leading-relaxed pt-1">
+                    <p className="font-serif text-xs sm:text-sm text-ink-secondary leading-relaxed pt-1">
                       {interest.summary}
                     </p>
                   </div>
 
-                  {/* Connected Lattice Nodes */}
-                  <div className="pt-4 mt-3 border-t border-paper-border-subtle flex flex-wrap gap-1.5 items-center">
-                    <span className="text-[10px] font-mono text-ink-muted flex items-center space-x-1 mr-1">
-                      <GitBranch className="w-2.5 h-2.5" />
-                      <span>Lattice:</span>
+                  {/* Connected Topics */}
+                  <div className="pt-3 mt-3 border-t border-paper-border-subtle flex items-center gap-1.5 text-[11px] font-mono text-ink-muted">
+                    <GitBranch className="w-3 h-3 shrink-0 text-academic-amber" />
+                    <span className="truncate">
+                      {interest.connections
+                        .map((connId) => researchInterestsData.find((r) => r.id === connId)?.title.split(' ')[0])
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
-                    {interest.connections.map((connId) => {
-                      const connNode = researchInterestsData.find((r) => r.id === connId);
-                      if (!connNode) return null;
-                      return (
-                        <span
-                          key={connId}
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-colors ${
-                            selectedId === connId
-                              ? 'bg-academic-amber text-paper-bg-base border-academic-amber font-semibold'
-                              : 'bg-paper-bg-subtle border-paper-border-subtle text-ink-muted'
-                          }`}
-                        >
-                          {connNode.title.split(' ')[0]}
-                        </span>
-                      );
-                    })}
                   </div>
                 </div>
               );
@@ -308,10 +282,10 @@ export const ResearchInterestsSection: React.FC = () => {
           {selectedInterest ? (
             <div className="p-4 rounded border border-academic-amber/50 bg-paper-bg-subtle flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center space-x-2">
-                <span className="text-academic-amber font-bold">LATTICE ANCHOR:</span>
+                <span className="text-academic-amber font-semibold">Focus:</span>
                 <span className="text-ink-primary font-semibold">{selectedInterest.title}</span>
                 <span className="text-ink-muted">
-                  ({selectedInterest.connections.length} incident lattice relations highlighted via bezier arcs)
+                  ({selectedInterest.connections.length} related areas)
                 </span>
               </div>
               <button

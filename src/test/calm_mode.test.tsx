@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { PreferencesProvider, usePreferences } from '../context';
-import { Navbar } from '../components/layout/Navbar';
+import { Footer } from '../components/layout/Footer';
 import { CommandPalette } from '../components/layout/CommandPalette';
 import { FilmGrainOverlay } from '../components/common/FilmGrainOverlay';
 import { CursorGlow } from '../components/common/CursorGlow';
@@ -58,10 +58,10 @@ describe('Calm Mode, Phase 4/5 Effects & Accessibility Verification', () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it('toggles Calm mode via Navbar, persists to localStorage, and disables effects', () => {
+  it('toggles Calm mode via Footer control, persists to localStorage, and disables effects', () => {
     render(
       <PreferencesProvider>
-        <Navbar />
+        <Footer />
         <FilmGrainOverlay />
         <CursorGlow />
         <CustomCursor />
@@ -75,7 +75,7 @@ describe('Calm Mode, Phase 4/5 Effects & Accessibility Verification', () => {
     expect(screen.getByTestId('cursor-glow')).toBeTruthy();
     expect(screen.getByText(/Hover to pause/i)).toBeTruthy();
 
-    const calmBtn = screen.getByTestId('navbar-calm-toggle');
+    const calmBtn = screen.getByTestId('footer-calm-toggle');
     act(() => {
       fireEvent.click(calmBtn);
     });

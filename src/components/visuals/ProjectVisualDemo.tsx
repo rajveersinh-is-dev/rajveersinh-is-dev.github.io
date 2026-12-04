@@ -135,8 +135,8 @@ const NumLangPipelineVisualizer: React.FC = () => {
   return (
     <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
       <div className="flex items-center justify-between border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] font-mono">
-          [INTERACTIVE COMPILER PIPELINE STAGES]
+        <span className="text-academic-amber font-semibold text-xs font-mono">
+          Compiler Pipeline Stages
         </span>
         <span className="text-ink-muted text-[10px] font-serif italic">
           Click stage node to inspect transformation
@@ -343,8 +343,8 @@ const TerrainErosionSimulator: React.FC = () => {
     <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
       <div className="flex items-center justify-between border-b border-paper-border-subtle pb-2">
         <div>
-          <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] block font-mono">
-            [INTERACTIVE HYDRAULIC EROSION CANVAS]
+          <span className="text-academic-amber font-semibold text-xs block font-mono">
+            Hydraulic Erosion Simulation
           </span>
           <span className="text-ink-muted text-[10px] font-serif italic">
             Real-time particle weathering: Dissolution kinetics &amp; sediment transport
@@ -402,8 +402,8 @@ const DualPruningHullVisualizer: React.FC = () => {
   return (
     <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
       <div className="flex items-center justify-between border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] font-mono">
-          [LAGRANGIAN HULL PRUNING ON DECODING LATTICE]
+        <span className="text-academic-amber font-semibold text-xs font-mono">
+          Lagrangian Hull Pruning
         </span>
         <span className="text-ink-muted text-[11px] font-math">
           ℒ(<var className="math-var">x</var>, <var className="math-var">λ</var>) <span className="math-op">=</span> <span className="font-serif not-italic">NLL</span>(<var className="math-var">x</var>) <span className="math-op">+</span> <var className="math-var">λ</var> <span className="math-op">·</span> <span className="font-serif not-italic">Cost</span>(<var className="math-var">x</var>)
@@ -507,8 +507,8 @@ const DefaultSystemArchitectureVisualizer: React.FC<{ project: ProjectEntry }> =
   return (
     <div className="space-y-3 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
       <div className="flex items-center justify-between border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] font-mono">
-          [SYSTEM ARCHITECTURE &amp; INVARIANT CONTRACT]
+        <span className="text-academic-amber font-semibold text-xs font-mono">
+          System Architecture &amp; Invariant Contract
         </span>
         <span className="text-ink-muted text-[10px] font-serif italic">
           {project.category}

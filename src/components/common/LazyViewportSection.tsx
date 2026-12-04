@@ -38,7 +38,7 @@ export const ModuleLoadingFallback: React.FC<{
  */
 export const LazyViewportSection: React.FC<LazyViewportSectionProps> = ({
   id,
-  numeral,
+  numeral: _numeral,
   sectionLabel,
   title,
   subtitle,
@@ -101,15 +101,9 @@ export const LazyViewportSection: React.FC<LazyViewportSectionProps> = ({
       id={id}
       className={`py-20 border-t border-paper-border-subtle relative bg-paper-bg-base ${minHeightClass}`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 relative">
-        <div
-          aria-hidden="true"
-          className="text-8xl sm:text-9xl md:text-[11rem] font-serif font-black text-ink-dim/10 dark:text-ink-dim/15 select-none pointer-events-none absolute -top-10 sm:-top-14 right-4 sm:right-8 z-0 leading-none"
-        >
-          {numeral}
-        </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 space-y-8 relative">
         <div className="space-y-2 relative z-10">
-          <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-ink-muted">
+          <div className="text-xs font-mono tracking-wider text-ink-muted">
             {sectionLabel}
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-primary tracking-tight">
@@ -119,7 +113,7 @@ export const LazyViewportSection: React.FC<LazyViewportSectionProps> = ({
             <p className="font-serif italic text-ink-muted text-sm sm:text-base">{subtitle}</p>
           )}
         </div>
-        <ModuleLoadingFallback label={`Loading ${sectionLabel}…`} minHeightClass="min-h-[260px]" />
+        <ModuleLoadingFallback label={`Loading ${title}…`} minHeightClass="min-h-[260px]" />
       </div>
     </section>
   );

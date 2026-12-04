@@ -27,18 +27,15 @@ describe('Modern Makeover Specification & Feature Verification', () => {
       expect(profileData.location).toBe('Pune, Maharashtra, India');
     });
 
-    it('renders real-time editorial telemetry ticker with Pune coordinates and clock', () => {
+    it('renders quiet archival colophon location without HUD clock chatter', () => {
       render(
         <PreferencesProvider>
           <HeroTelemetryTicker />
         </PreferencesProvider>
       );
 
-      expect(screen.getByText(/PUNE, MH, IN/i)).toBeTruthy();
-      expect(screen.getByText(/18.5204° N, 73.8567° E/i)).toBeTruthy();
-      expect(screen.getByText(/UTC\+05:30/i)).toBeTruthy();
-      expect(screen.getByText(/CLOCK:/i)).toBeTruthy();
-      expect(screen.getByText(/SSA SUPERCOMPILATION/i)).toBeTruthy();
+      expect(screen.getByText(/Pune, India/i)).toBeTruthy();
+      expect(screen.getByText(/Independent Mathematical Archive/i)).toBeTruthy();
     });
   });
 
@@ -127,40 +124,47 @@ describe('Modern Makeover Specification & Feature Verification', () => {
     });
   });
 
-  // 6. Oversized Low-Contrast Display Numerals
-  describe('6. Oversized Low-Contrast Display Numerals', () => {
-    it('renders display numerals across section headers in App with standardized styling', () => {
+  // 6. Clean Two-Part Section Headers
+  describe('6. Clean Standardized Section Headers', () => {
+    it('renders 01..10 section eyebrow headers across App without oversized watermarks', () => {
       render(<App />);
 
-      // Section numerals from 01 to 12
-      const numerals = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-      numerals.forEach((num) => {
-        const el = screen.getByText(num);
-        expect(el).toBeTruthy();
-        expect(el.className).toContain('z-0');
-        expect(el.className).toContain('text-ink-dim/10');
+      const headers = [
+        '01 / About',
+        '02 / Research',
+        '03 / Projects',
+        '04 / Preprints',
+        '05 / Honors',
+        '06 / Skills',
+        '07 / Credentials',
+        '08 / Graph',
+        '09 / Interactive Lab',
+        '10 / Contact',
+      ];
+      headers.forEach((label) => {
+        expect(screen.getByText(label)).toBeTruthy();
       });
 
-      // Section 2 header consistency
-      expect(screen.getByText('§ 2. Theoretical Program & Axiomatic Classification')).toBeTruthy();
+      expect(screen.getByText('Research Directions')).toBeTruthy();
     });
   });
 
-  // 7. Asymmetric Bento Grid with NumLang as Primary Anchor
-  describe('7. Asymmetric Bento Grid with NumLang Anchor', () => {
-    it('renders NumLang with primary research anchor badge, popover trigger, and Bento span', () => {
+  // 7. Featured Anchor Project with Popover Trigger & Controls
+  describe('7. Featured Grid with NumLang Anchor', () => {
+    it('renders NumLang with featured metadata, popover trigger, and REPL/walkthrough actions', () => {
       render(
         <PreferencesProvider>
           <App />
         </PreferencesProvider>
       );
 
-      expect(screen.getByText(/PRIMARY RESEARCH ANCHOR • MONOGRAPH I/i)).toBeTruthy();
-      expect(screen.getByText(/Formal Specification & Inductive Invariant:/i)).toBeTruthy();
-      const contractTrigger = screen.getByText(/\[Supercompilation Contract\]/i);
+      expect(screen.getByText(/Featured · Verified Compiler · Lean 4 Semantics/i)).toBeTruthy();
+      expect(screen.getByText(/Formal Specification & Inductive Invariant/i)).toBeTruthy();
+      const contractTrigger = screen.getByText(/^Supercompilation Contract$/i);
       expect(contractTrigger).toBeTruthy();
-      expect(screen.getByText(/Interactive Step-by-Step Lowering Walkthrough Available/i)).toBeTruthy();
+      expect(screen.getByText(/Interactive AST → SSA walkthrough/i)).toBeTruthy();
       expect(screen.getByRole('button', { name: /Launch Lowering Walkthrough/i })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Interactive REPL/i })).toBeTruthy();
 
       // Verify NumLang card container is overflow-visible to prevent clipping popovers
       const numlangCard = document.getElementById('project-numlang');

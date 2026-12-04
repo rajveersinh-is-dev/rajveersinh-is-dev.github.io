@@ -479,8 +479,8 @@ export const AdhpCsppDemo: React.FC = () => {
       {/* ------------------------------ Header ------------------------------ */}
       <div className="border-b border-paper-border-subtle pb-3 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] font-mono">
-            [ADHP-CSPP · ADAPTIVE DUAL-HEURISTIC PRUNING]
+          <span className="text-academic-amber font-semibold text-xs font-mono">
+            ADHP-CSPP · Adaptive Dual-Heuristic Pruning
           </span>
           <span className="text-ink-muted text-[10px] font-serif italic">
             Constrained Shortest Path &amp; Optimization · adhp-cspp

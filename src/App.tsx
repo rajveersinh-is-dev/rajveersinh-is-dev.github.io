@@ -4,14 +4,9 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { CommandPalette } from './components/layout/CommandPalette';
-import { CustomCursor } from './components/common/CustomCursor';
-import { BlueprintGutter } from './components/common/BlueprintGutter';
-import { DitherTransitionBand } from './components/common/DitherTransitionBand';
 import { LazyViewportSection } from './components/common/LazyViewportSection';
 import { BootIntro } from './components/common/BootIntro';
-import { SkillsMarquee } from './components/common/SkillsMarquee';
 import { FilmGrainOverlay } from './components/common/FilmGrainOverlay';
-import { CursorGlow } from './components/common/CursorGlow';
 import { KonamiEasterEgg } from './components/common/KonamiEasterEgg';
 import { ToastContainer } from './components/common/Toast';
 import { useSmoothScroll } from './utils/useSmoothScroll';
@@ -48,9 +43,8 @@ const AppContent: React.FC = () => {
       {/* High-Performance CRT Scanline Overlay in DEC VT220 Amber Mode */}
       {theme === 'amber-crt' && <div className="crt-scanlines" aria-hidden="true" />}
 
-      {/* Subtle Pre-Rendered Film Grain & Soft Theme-Tinted Cursor Glow */}
+      {/* Subtle Pre-Rendered Paper Grain Texture */}
       <FilmGrainOverlay />
-      <CursorGlow />
 
       {/* Konami Code Easter Egg & Aria-Live Notification Toast */}
       <KonamiEasterEgg />
@@ -58,13 +52,6 @@ const AppContent: React.FC = () => {
 
       {/* First-visit Terminal Boot Intro (skippable, Calm/reduced-motion aware) */}
       <BootIntro />
-
-      {/* Desktop Margin Vernier Rails */}
-      <BlueprintGutter side="left" />
-      <BlueprintGutter side="right" />
-
-      {/* Custom Magnetic Cursor & Canvas Coordinate Reticle */}
-      <CustomCursor />
 
       {/* Mathematical Terminal (REPL) — lazy mounted when opened */}
       {terminalOpen && (
@@ -79,48 +66,36 @@ const AppContent: React.FC = () => {
       {/* Global Navigation Header */}
       <Navbar />
 
-      {/* Main Content Sections with Procedural Bayer Transition Bands */}
+      {/* Clean Editorial Sections with Hairline Dividers */}
       <main>
         <HeroSection />
-        <DitherTransitionBand />
         <AboutSection />
-        <DitherTransitionBand inverted />
         <ResearchInterestsSection />
-        <DitherTransitionBand />
         <ProjectsSection />
-        <DitherTransitionBand inverted />
         <PreprintsSection />
-        <DitherTransitionBand />
         <AchievementsSection />
-        <DitherTransitionBand inverted />
         <SkillsLandscapeSection />
-        <SkillsMarquee />
-        <DitherTransitionBand />
-        {/* § 7. Academic Curriculum & Scholarly Milestones (Consolidated Education + Timeline + CV) */}
         <EducationSection />
-        <DitherTransitionBand inverted />
         <LazyViewportSection
           id="connections-graph"
-          numeral="10"
-          sectionLabel="§ 10"
-          title="§ 10. Connections Graph"
-          subtitle="Interactive Topological Map of Research Themes, Proofs & Systems"
-          minHeightClass="min-h-[560px]"
+          numeral="08"
+          sectionLabel="08 / Graph"
+          title="Research Connections"
+          subtitle="Interactive map across research themes, algorithms, and verified systems"
+          minHeightClass="min-h-[540px]"
         >
           <LazyConnectionsGraphSection />
         </LazyViewportSection>
-        <DitherTransitionBand />
         <LazyViewportSection
           id="playground"
-          numeral="11"
-          sectionLabel="§ 11"
-          title="§ 11. The Computational Workbench / Laboratorium Mathematicum"
-          subtitle="Mathematical Visual Playground — Continuous Chaos, Cellular Automata, Complex Dynamics & Simplicial Homology"
-          minHeightClass="min-h-[600px]"
+          numeral="09"
+          sectionLabel="09 / Interactive Lab"
+          title="Interactive Lab"
+          subtitle="Numerical simulations, dynamical attractors, persistent homology, and live compiler REPL"
+          minHeightClass="min-h-[580px]"
         >
           <LazyPlaygroundSection />
         </LazyViewportSection>
-        <DitherTransitionBand inverted />
         <ContactSection />
       </main>
 

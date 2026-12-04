@@ -161,19 +161,18 @@ describe('Creative Engineering & Retro-Scientific Overhaul Test Suite', () => {
       vi.useRealTimers();
     });
 
-    it('renders secondary featured project cards wrapped in cadastral AsciiFrame inside ProjectsSection', () => {
+    it('renders featured NumLang and secondary project cards cleanly without AsciiFrame chrome', () => {
       render(
         <PreferencesProvider>
           <ProjectsSection />
         </PreferencesProvider>
       );
 
-      // Verify NumLang hero anchor
-      expect(screen.getByText(/PRIMARY RESEARCH ANCHOR • MONOGRAPH I/i)).toBeTruthy();
-
-      // Verify secondary projects framed with cadastral brackets
-      expect(screen.getByText(/ID: OMNI-TOOLKIT/i)).toBeTruthy();
-      expect(screen.getByText(/ID: TERRAIN-EROSION-ENGINE/i)).toBeTruthy();
+      // Verify NumLang lead card & secondary featured cards
+      expect(screen.getByText(/Featured · Verified Compiler · Lean 4 Semantics/i)).toBeTruthy();
+      expect(screen.getByText('Omni Toolkit')).toBeTruthy();
+      expect(screen.getByText('Terrain Erosion Engine')).toBeTruthy();
+      expect(screen.queryByText(/ID: OMNI-TOOLKIT/i)).toBeNull();
     });
   });
 
@@ -325,7 +324,7 @@ describe('Creative Engineering & Retro-Scientific Overhaul Test Suite', () => {
         </PreferencesProvider>
       );
 
-      expect(screen.getByText(/Harmonic Topological Lattice/i)).toBeTruthy();
+      expect(screen.getByText(/Research Connections/i)).toBeTruthy();
 
       // Find SVG element
       const svg = document.querySelector('#connections-graph svg');
@@ -442,28 +441,28 @@ describe('Creative Engineering & Retro-Scientific Overhaul Test Suite', () => {
   // =========================================================================
   // 6. MODULE C1: UNIFIED ACADEMIC CURRICULUM & MILESTONES (§ 7)
   // =========================================================================
-  describe('Module C1: Consolidated Academic Curriculum & Milestones (§ 7)', () => {
-    it('renders foundational credentials, milestones date columns, and CV dossier in one section', () => {
+  describe('Module C1: Consolidated Tabbed Education, CV & Timeline', () => {
+    it('renders Education, Curriculum Vitae, and Timeline tabs in one unified section', () => {
       render(
         <PreferencesProvider>
           <EducationSection />
         </PreferencesProvider>
       );
 
-      // Part 1: Educational credentials
-      expect(screen.getByText(/§ 7\. Academic Curriculum & Scholarly Milestones/i)).toBeTruthy();
+      // Tab 1 (default): Educational credentials
+      expect(screen.getByText(/Education, CV & Timeline/i)).toBeTruthy();
       expect(screen.getByText(/Indian Institute of Technology Madras/i)).toBeTruthy();
       expect(screen.getByText(/Eon Gyanankur English School/i)).toBeTruthy();
 
-      // Part 2: Chronological milestones
-      expect(screen.getByText(/Scholarly Chronology & Intellectual Milestones/i)).toBeTruthy();
-      expect(screen.getAllByText(/Current Stage/i).length).toBeGreaterThanOrEqual(1);
+      // Tab 2: Curriculum Vitae
+      fireEvent.click(screen.getByRole('tab', { name: /Curriculum Vitae/i }));
+      expect(screen.getByText(/Download CV \(PDF\)/i)).toBeTruthy();
+      expect(screen.getByText(/Copy Markdown Source/i)).toBeTruthy();
       expect(screen.getAllByText(/Current Enrolment/i).length).toBeGreaterThanOrEqual(1);
 
-      // Part 3: Official CV dossier
-      expect(screen.getByText(/Curriculum Vitae \(CV\) & Academic Dossier/i)).toBeTruthy();
-      expect(screen.getByText(/Download Vector Dossier \(PDF\)/i)).toBeTruthy();
-      expect(screen.getByText(/Inspect \/ Copy Markdown/i)).toBeTruthy();
+      // Tab 3: Timeline
+      fireEvent.click(screen.getByRole('tab', { name: /Timeline/i }));
+      expect(screen.getAllByText(/Current Stage/i).length).toBeGreaterThanOrEqual(1);
     });
   });
 

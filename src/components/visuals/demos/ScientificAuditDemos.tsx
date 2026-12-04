@@ -347,8 +347,8 @@ export const EarlyWarningDemo: React.FC = () => {
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border-subtle pb-2">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-academic-amber">
-            [CRITICAL SLOWING DOWN · EARLY-WARNING INDICATORS]
+          <span className="block text-xs font-semibold text-academic-amber">
+            Critical Slowing Down · Early-Warning Indicators
           </span>
           <span className="mt-0.5 block font-serif text-[10px] italic text-ink-muted">
             Discrete Ornstein–Uhlenbeck / fold dynamics · early-warning-complex-systems
@@ -649,8 +649,8 @@ export const CertifiedDoseDemo: React.FC = () => {
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border-subtle pb-2">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-academic-amber">
-            [PATH-CROSSING FUNCTORS · PERSISTENT HOMOLOGY · H₁]
+          <span className="block text-xs font-semibold text-academic-amber">
+            Path-Crossing Functors · Persistent Homology
           </span>
           <span className="mt-0.5 block font-serif text-[10px] italic text-ink-muted">
             Weighted temporal hypergraph filtration · certified-dose ·{' '}
@@ -1079,8 +1079,8 @@ export const UmbraDemo: React.FC = () => {
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border-subtle pb-2">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-academic-amber">
-            [UMBRA · REPORTED AUDIT METRIC DASHBOARD · PANIC-FREE RESULT&lt;T, E&gt;]
+          <span className="block text-xs font-semibold text-academic-amber">
+            Umbra Audit Metrics · Panic-Free Result&lt;T, E&gt;
           </span>
           <span className="mt-0.5 block font-serif text-[10px] italic text-ink-muted">
             {UMBRA_REPORTED.category} · status {UMBRA_REPORTED.status}
@@ -1427,8 +1427,8 @@ export const SunflowerDemo: React.FC = () => {
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-border-subtle pb-2">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-academic-amber">
-            [ERDŐS–RADO SUNFLOWER · r-SUNFLOWER KERNEL &amp; PETAL VERIFIER]
+          <span className="block text-xs font-semibold text-academic-amber">
+            Erdős–Rado Sunflower · Kernel &amp; Petal Verifier
           </span>
           <span className="mt-0.5 block font-serif text-[10px] italic text-ink-muted">
             Extremal Combinatorics &amp; Hypergraphs · sunflower-conjecture-audit · core-disjoint + fractional spreadness

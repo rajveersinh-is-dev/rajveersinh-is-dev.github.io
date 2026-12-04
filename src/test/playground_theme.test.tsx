@@ -142,7 +142,7 @@ describe('PlaygroundSection (§ 11 The Computational Workbench) Theme Adaptation
     );
 
     // Navigate to Plate II
-    const cellularTab = screen.getByText(/Plate II: 2\. Cellular Automata/i);
+    const cellularTab = screen.getByText(/2\. Cellular Automata/i);
     fireEvent.click(cellularTab);
 
     // Preset Glider to create alive cells
@@ -211,7 +211,7 @@ describe('PlaygroundSection (§ 11 The Computational Workbench) Theme Adaptation
     );
 
     // Navigate to Plate III
-    const fractalTab = screen.getByText(/Plate III: 3\. Complex Fractal/i);
+    const fractalTab = screen.getByText(/3\. Complex Fractal/i);
     fireEvent.click(fractalTab);
 
     expect(mockCtx.putImageData).toHaveBeenCalled();
@@ -291,7 +291,7 @@ describe('PlaygroundSection (§ 11 The Computational Workbench) Theme Adaptation
     );
 
     // Navigate to Plate IV
-    const homologyTab = screen.getByText(/Plate IV: 4\. Simplicial Homology/i);
+    const homologyTab = screen.getByText(/4\. Simplicial Homology/i);
     fireEvent.click(homologyTab);
 
     // Increase epsilon slider to 80 so 2-simplex triangles form across the cavities
@@ -355,7 +355,7 @@ describe('PlaygroundSection (§ 11 The Computational Workbench) Theme Adaptation
     );
 
     // Navigate to Plate IV
-    const homologyTab = screen.getByText(/Plate IV: 4\. Simplicial Homology/i);
+    const homologyTab = screen.getByText(/4\. Simplicial Homology/i);
     fireEvent.click(homologyTab);
 
     const canvas = container.querySelector('canvas') as HTMLCanvasElement;

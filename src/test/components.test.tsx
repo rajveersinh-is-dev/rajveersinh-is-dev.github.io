@@ -21,10 +21,12 @@ describe('React Component Rendering and Interaction Tests', () => {
     expect(screen.getAllByText(/Independent Mathematical Researcher/i)[0]).toBeTruthy();
     expect(screen.getByText(/About & Research Philosophy/i)).toBeTruthy();
     expect(screen.getByText(/Projects & Research Repositories/i)).toBeTruthy();
-    expect(screen.getByText(/Research & Preprints/i)).toBeTruthy();
+    expect(screen.getByText(/Preprints & Manuscripts/i)).toBeTruthy();
     expect(screen.getByText(/Honors & Achievements/i)).toBeTruthy();
-    expect(screen.getByText(/Education & Institutional Credentials/i)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Curriculum Vitae \(CV\)/i })).toBeTruthy();
+    expect(screen.getByText('07 / Credentials')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Education' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Curriculum Vitae/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Timeline' })).toBeTruthy();
   });
 
   it('renders project list, opens project modal, and displays visual demo', () => {
@@ -44,9 +46,9 @@ describe('React Component Rendering and Interaction Tests', () => {
 
     // Modal should now be open
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText(/PROJECT SPECIFICATION RECORD/i)).toBeTruthy();
+    expect(screen.getByText('Specification')).toBeTruthy();
     expect(screen.getByText(/Visual Demonstration & Technical Architecture/i)).toBeTruthy();
-    expect(screen.getByText(/INTERACTIVE COMPILER PIPELINE STAGES/i)).toBeTruthy();
+    expect(screen.getByText(/Compiler Pipeline Stages/i)).toBeTruthy();
 
     // Close dialog
     const closeBtn = screen.getByLabelText('Close details dialog');
