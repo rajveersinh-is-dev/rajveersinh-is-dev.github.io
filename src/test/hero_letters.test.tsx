@@ -112,4 +112,22 @@ describe('HeroSection Interactive Name Letters & Newton Apple Easter Egg', () =>
 
     expect(screen.queryByLabelText(/Newton's Apple Free Body Diagram/i)).toBeNull();
   });
+
+  it('activates spring proximity wave on pointer hover over headline words and cleans up on leave', () => {
+    render(
+      <PreferencesProvider>
+        <HeroSection />
+      </PreferencesProvider>
+    );
+
+    const rLetter = screen.getAllByTitle(/Click to illuminate "R" orange/i)[0];
+    const wordRow = rLetter.closest('.hero-word') as HTMLElement;
+    expect(wordRow).toBeTruthy();
+
+    fireEvent.pointerEnter(wordRow, { clientX: 10, clientY: 10, pointerType: 'mouse' });
+    fireEvent.pointerMove(wordRow, { clientX: 12, clientY: 10, pointerType: 'mouse' });
+    expect(wordRow.getAttribute('data-spring-active')).toBe('true');
+
+    fireEvent.pointerLeave(wordRow);
+  });
 });

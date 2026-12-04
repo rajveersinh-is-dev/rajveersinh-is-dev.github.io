@@ -7,10 +7,21 @@ import { MaskedReveal } from '../common/MaskedReveal';
 import { MagneticButton } from '../common/MagneticButton';
 import { NewtonAppleFBD } from '../common/NewtonAppleFBD';
 import { usePreferences } from '../../context';
+import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
 import { FileDown, ArrowDown } from 'lucide-react';
 
+interface LetterSpringState {
+  y: number;
+  vy: number;
+  s: number;
+  vs: number;
+  cx: number;
+  cy: number;
+  row: 1 | 2;
+}
+
 export const HeroSection: React.FC = () => {
-  const { visualEffectsEnabled, playClick, playLetterClick, theme } = usePreferences();
+  const { visualEffectsEnabled, calmMode, playClick, playLetterClick, theme } = usePreferences();
 
   // Mathematical reflection: "Rajveersin(h)" incorporating the hyperbolic sine function sinh(x)
   const FIRST_NAME_LETTERS = ['R', 'A', 'J', 'V', 'E', 'E', 'R', 'S', 'I', 'N', '(', 'h', ')'];
@@ -26,6 +37,15 @@ export const HeroSection: React.FC = () => {
   // Easter egg: tracking rapid clicks on the letter 'A' in rAjveersin(h)
   const aClicksRef = useRef<number>(0);
   const aLastClickRef = useRef<number>(0);
+
+  // Spring proximity wave across hero headline glyphs
+  const row1Ref = useRef<HTMLSpanElement | null>(null);
+  const row2Ref = useRef<HTMLSpanElement | null>(null);
+  const letterNodesRef = useRef<Record<string, HTMLSpanElement | null>>({});
+  const springsRef = useRef<Record<string, LetterSpringState>>({});
+  const activeRowRef = useRef<1 | 2 | null>(null);
+  const pointerPosRef = useRef<{ x: number; y: number }>({ x: -9999, y: -9999 });
+  const frameHandleRef = useRef<FrameHandle | null>(null);
 
   useEffect(() => {
     const handleDrop = () => setShowNewtonApple(true);
@@ -74,6 +94,184 @@ export const HeroSection: React.FC = () => {
     const listener = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     media.addEventListener('change', listener);
     return () => media.removeEventListener('change', listener);
+  }, []);
+
+  const motionDisabled = calmMode || prefersReducedMotion;
+
+  const measureRowCenters = useCallback((row: 1 | 2) => {
+    const container = row === 1 ? row1Ref.current : row2Ref.current;
+    if (!container) return;
+    const nodes = container.querySelectorAll<HTMLSpanElement>('.hero-letter');
+    nodes.forEach((el) => {
+      const id = el.dataset.letterId;
+      if (!id) return;
+      letterNodesRef.current[id] = el;
+      const rect = el.getBoundingClientRect();
+      const existing = springsRef.current[id];
+      if (existing) {
+        existing.cx = rect.left + rect.width / 2;
+        existing.cy = rect.top + rect.height / 2;
+        existing.row = row;
+      } else {
+        springsRef.current[id] = {
+          y: 0,
+          vy: 0,
+          s: 1,
+          vs: 0,
+          cx: rect.left + rect.width / 2,
+          cy: rect.top + rect.height / 2,
+          row,
+        };
+      }
+    });
+  }, []);
+
+  const setRowSpringActive = useCallback((row: 1 | 2 | null) => {
+    if (row1Ref.current) {
+      if (row === 1) row1Ref.current.setAttribute('data-spring-active', 'true');
+      else row1Ref.current.removeAttribute('data-spring-active');
+    }
+    if (row2Ref.current) {
+      if (row === 2) row2Ref.current.setAttribute('data-spring-active', 'true');
+      else row2Ref.current.removeAttribute('data-spring-active');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (motionDisabled) {
+      activeRowRef.current = null;
+      setRowSpringActive(null);
+      for (const [id, st] of Object.entries(springsRef.current)) {
+        st.y = 0;
+        st.vy = 0;
+        st.s = 1;
+        st.vs = 0;
+        const el = letterNodesRef.current[id];
+        if (el) {
+          el.style.transform = '';
+          el.style.zIndex = '';
+        }
+      }
+      return;
+    }
+
+    const stiffness = 420;
+    const damping = 28;
+
+    const handle = subscribeFrame(
+      'hero-letters',
+      (dtMs) => {
+        const dt = Math.min(0.032, Math.max(0.004, dtMs / 1000));
+        const activeRow = activeRowRef.current;
+        const px = pointerPosRef.current.x;
+        const py = pointerPosRef.current.y;
+        let anyMoving = false;
+
+        for (const [id, st] of Object.entries(springsRef.current)) {
+          const el = letterNodesRef.current[id];
+          if (!el) continue;
+
+          let targetY = 0;
+          let targetS = 1;
+
+          if (activeRow === st.row && px > -9000) {
+            const dx = px - st.cx;
+            const dy = (py - st.cy) * 0.35;
+            const d2 = dx * dx + dy * dy;
+            const sigma = st.row === 1 ? 46 : 36;
+            const influence = Math.exp(-d2 / (2 * sigma * sigma));
+            if (influence > 0.015) {
+              targetY = influence * (st.row === 1 ? 15 : 10);
+              targetS = 1 + influence * (st.row === 1 ? 0.28 : 0.22);
+            }
+          }
+
+          const ay = (targetY - st.y) * stiffness - st.vy * damping;
+          const as = (targetS - st.s) * stiffness - st.vs * damping;
+          st.vy += ay * dt;
+          st.vs += as * dt;
+          st.y += st.vy * dt;
+          st.s += st.vs * dt;
+
+          const settled =
+            Math.abs(targetY - st.y) < 0.08 &&
+            Math.abs(st.vy) < 0.4 &&
+            Math.abs(targetS - st.s) < 0.002 &&
+            Math.abs(st.vs) < 0.01;
+
+          if (settled) {
+            st.y = targetY;
+            st.vy = 0;
+            st.s = targetS;
+            st.vs = 0;
+          } else {
+            anyMoving = true;
+          }
+
+          if (activeRow === null && !anyMoving && st.y === 0 && Math.abs(st.s - 1) < 0.001) {
+            el.style.transform = '';
+            el.style.zIndex = '';
+          } else {
+            el.style.transform = `translate3d(0, ${(-st.y).toFixed(2)}px, 0) scale(${st.s.toFixed(4)})`;
+            el.style.zIndex = st.y > 7 ? '30' : st.y > 2 ? '20' : st.y > 0.4 ? '10' : '';
+          }
+        }
+
+        if (!anyMoving && activeRow === null) {
+          setRowSpringActive(null);
+        }
+
+        return anyMoving;
+      },
+      { active: false }
+    );
+
+    frameHandleRef.current = handle;
+
+    const onResize = () => {
+      if (activeRowRef.current !== null) {
+        measureRowCenters(activeRowRef.current);
+      }
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      handle.unsubscribe();
+      frameHandleRef.current = null;
+    };
+  }, [motionDisabled, measureRowCenters, setRowSpringActive]);
+
+  const handleWordPointerEnter = useCallback(
+    (row: 1 | 2) => (e: React.PointerEvent<HTMLSpanElement>) => {
+      if (motionDisabled || e.pointerType === 'touch') return;
+      activeRowRef.current = row;
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+      setRowSpringActive(row);
+      measureRowCenters(row);
+      frameHandleRef.current?.wake();
+    },
+    [motionDisabled, measureRowCenters, setRowSpringActive]
+  );
+
+  const handleWordPointerMove = useCallback(
+    (row: 1 | 2) => (e: React.PointerEvent<HTMLSpanElement>) => {
+      if (motionDisabled || e.pointerType === 'touch') return;
+      if (activeRowRef.current !== row) {
+        activeRowRef.current = row;
+        setRowSpringActive(row);
+        measureRowCenters(row);
+      }
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+      frameHandleRef.current?.wake();
+    },
+    [motionDisabled, measureRowCenters, setRowSpringActive]
+  );
+
+  const handleWordPointerLeave = useCallback(() => {
+    activeRowRef.current = null;
+    pointerPosRef.current = { x: -9999, y: -9999 };
+    frameHandleRef.current?.wake();
   }, []);
 
   return (
@@ -145,7 +343,13 @@ export const HeroSection: React.FC = () => {
                   <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
                   <div aria-hidden="true">
                     <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-3 pb-1">
-                      <span className="hero-word block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight">
+                      <span
+                        ref={row1Ref}
+                        onPointerEnter={handleWordPointerEnter(1)}
+                        onPointerMove={handleWordPointerMove(1)}
+                        onPointerLeave={handleWordPointerLeave}
+                        className="hero-word block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight"
+                      >
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
                       const isOrange = orangeLetters.has(id);
@@ -155,6 +359,7 @@ export const HeroSection: React.FC = () => {
                       return (
                         <span
                           key={id}
+                          data-letter-id={id}
                           onClick={() => toggleLetterOrange(id, i, char)}
                           className={`hero-letter inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2.5 hover:scale-125 hover:z-30 relative active:scale-95 ${
                             isHighlighted
@@ -184,7 +389,13 @@ export const HeroSection: React.FC = () => {
                 </MaskedReveal>
 
                 <MaskedReveal delayMs={200} className="overflow-visible" innerClassName="pt-2 pb-1">
-                  <span className="hero-word block text-xl min-[400px]:text-2xl sm:text-4xl md:text-5xl font-serif font-light text-ink-muted sm:translate-x-8 md:translate-x-12 mt-1 sm:mt-2 tracking-normal">
+                  <span
+                    ref={row2Ref}
+                    onPointerEnter={handleWordPointerEnter(2)}
+                    onPointerMove={handleWordPointerMove(2)}
+                    onPointerLeave={handleWordPointerLeave}
+                    className="hero-word block text-xl min-[400px]:text-2xl sm:text-4xl md:text-5xl font-serif font-light text-ink-muted sm:translate-x-8 md:translate-x-12 mt-1 sm:mt-2 tracking-normal"
+                  >
                     {[
                       { word: SECOND_NAME_VISHAL, prefix: 'second-v', offset: 13 },
                       { word: SECOND_NAME_PARDESHI, prefix: 'second-p', offset: 19 },
@@ -199,6 +410,7 @@ export const HeroSection: React.FC = () => {
                           return (
                             <span
                               key={id}
+                              data-letter-id={id}
                               onClick={() => toggleLetterOrange(id, offset + i, char)}
                               className={`hero-letter hero-letter--sub inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2 hover:scale-125 hover:z-30 relative active:scale-95 ${
                                 isOrange

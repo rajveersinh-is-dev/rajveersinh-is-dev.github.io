@@ -1,5 +1,5 @@
 // Service Worker for Offline-First Mathematical Portfolio
-const CACHE_NAME = 'rvp-math-v3.1.0';
+const CACHE_NAME = 'rvp-math-v3.2.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
 
   if (isNavigate) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request.url, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
