@@ -115,12 +115,12 @@ const SOURCE: NodeId = 'S';
 const TARGET: NodeId = 'T';
 
 const GRAPH_NODES: GraphNode[] = [
-  { id: 'S', x: 56, y: 160 },
-  { id: 'A', x: 200, y: 72 },
-  { id: 'B', x: 200, y: 248 },
-  { id: 'C', x: 400, y: 72 },
-  { id: 'D', x: 400, y: 248 },
-  { id: 'T', x: 584, y: 160 },
+  { id: 'S', x: 92, y: 200 },
+  { id: 'A', x: 250, y: 92 },
+  { id: 'B', x: 250, y: 308 },
+  { id: 'C', x: 470, y: 92 },
+  { id: 'D', x: 470, y: 308 },
+  { id: 'T', x: 628, y: 200 },
 ];
 
 /** Directed edges, each annotated (c = cost, r = resource). */
@@ -138,6 +138,22 @@ const GRAPH_EDGES: GraphEdge[] = [
   { id: 'e_AT', from: 'A', to: 'T', cost: 5, resource: 2 },
   { id: 'e_BT', from: 'B', to: 'T', cost: 4, resource: 12 },
 ];
+
+/** Explicit non-overlapping (t along edge, normal offset px) placement per edge label. */
+const EDGE_LABEL_LAYOUT: Record<string, { t: number; offset: number }> = {
+  e_SA: { t: 0.45, offset: -16 },
+  e_SB: { t: 0.52, offset: 18 },
+  e_SC: { t: 0.27, offset: 12 },
+  e_AC: { t: 0.50, offset: -20 },
+  e_BD: { t: 0.50, offset: 20 },
+  e_CD: { t: 0.50, offset: -32 },
+  e_AD: { t: 0.35, offset: 0 },
+  e_BC: { t: 0.35, offset: 0 },
+  e_CT: { t: 0.52, offset: -16 },
+  e_DT: { t: 0.50, offset: 18 },
+  e_AT: { t: 0.22, offset: 0 },
+  e_BT: { t: 0.24, offset: 0 },
+};
 
 const NODE_LABELS: Record<NodeId, string> = {
   S: 'S',
@@ -159,7 +175,7 @@ const LAMBDA_STEP = 0.1;
 const LAMBDA_DEFAULT = 0.5;
 
 const EPS = 1e-9;
-const NODE_RADIUS = 24;
+const NODE_RADIUS = 22;
 
 /* ------------------------- Pure graph logic ----------------------------- */
 
@@ -576,7 +592,7 @@ export const AdhpCsppDemo: React.FC = () => {
       {/* ------------------------------- SVG -------------------------------- */}
       <div className="rounded border border-paper-border-strong bg-paper-bg-subtle overflow-hidden">
         <svg
-          viewBox="0 0 640 320"
+          viewBox="0 0 720 400"
           className="w-full h-auto block"
           role="img"
           aria-label="Directed constrained shortest path graph with source S, intermediate nodes A B C D, target T; edges annotated (cost c, resource r); optimal feasible path highlighted"
@@ -620,13 +636,14 @@ export const AdhpCsppDemo: React.FC = () => {
             const y1 = a.y + uy * NODE_RADIUS;
             const x2 = b.x - ux * NODE_RADIUS;
             const y2 = b.y - uy * NODE_RADIUS;
-            const mx = (x1 + x2) / 2;
-            const my = (y1 + y2) / 2;
+            const placement = EDGE_LABEL_LAYOUT[e.id] ?? { t: 0.5, offset: 14 };
+            const lx = x1 + (x2 - x1) * placement.t;
+            const ly = y1 + (y2 - y1) * placement.t;
             // perpendicular offset for label
             const nx = -uy;
             const ny = ux;
-            const labelX = mx + nx * 14;
-            const labelY = my + ny * 14;
+            const labelX = lx + nx * placement.offset;
+            const labelY = ly + ny * placement.offset;
             const reduced = e.cost + lambda * e.resource;
             const isOptimalEdge = optimalEdgeIds.has(e.id);
             return (
@@ -655,18 +672,18 @@ export const AdhpCsppDemo: React.FC = () => {
                 {/* annotation: (c, r) + reduced cost c + λ·r */}
                 <g className="font-mono" fontSize={9}>
                   <rect
-                    x={labelX - 25}
-                    y={labelY - 9}
-                    width={50}
-                    height={isOptimalEdge ? 20 : 12}
-                    rx={2}
+                    x={labelX - 28}
+                    y={labelY - 11}
+                    width={56}
+                    height={22}
+                    rx={2.5}
                     fill="var(--paper-bg-subtle, #1a1816)"
                     stroke={isOptimalEdge ? 'var(--academic-amber, #d97706)' : 'var(--paper-border-subtle, #38332d)'}
-                    strokeWidth={0.5}
+                    strokeWidth={0.6}
                   />
                   <text
                     x={labelX}
-                    y={labelY + 1}
+                    y={labelY - 1}
                     textAnchor="middle"
                     fill={isOptimalEdge ? 'var(--academic-amber, #d97706)' : 'var(--ink-secondary, #bab2a4)'}
                   >
@@ -674,7 +691,7 @@ export const AdhpCsppDemo: React.FC = () => {
                   </text>
                   <text
                     x={labelX}
-                    y={labelY + 9}
+                    y={labelY + 8}
                     textAnchor="middle"
                     fontSize={8}
                     fill="var(--ink-muted, #7a7266)"
@@ -725,32 +742,39 @@ export const AdhpCsppDemo: React.FC = () => {
 
                 {/* role annotations for source / target */}
                 {n.id === SOURCE && (
-                  <text x={n.x} y={n.y - NODE_RADIUS - 8} textAnchor="middle" fontSize={9} className="font-mono" fill="var(--academic-amber, #d97706)">
+                  <text x={n.x} y={n.y - NODE_RADIUS - 10} textAnchor="middle" fontSize={9} className="font-mono" fill="var(--academic-amber, #d97706)">
                     source S
                   </text>
                 )}
                 {n.id === TARGET && (
-                  <text x={n.x} y={n.y - NODE_RADIUS - 8} textAnchor="middle" fontSize={9} className="font-mono" fill="var(--academic-amber, #d97706)">
+                  <text x={n.x} y={n.y - NODE_RADIUS - 10} textAnchor="middle" fontSize={9} className="font-mono" fill="var(--academic-amber, #d97706)">
                     target T
                   </text>
                 )}
 
-                {/* bidirectional frontier labels */}
-                {showFrontier && f && (
-                  <g className="font-mono" fontSize={9}>
-                    <text x={n.x} y={n.y + NODE_RADIUS + 12} textAnchor="middle" fill="var(--ink-primary, #ede8df)">
-                      Forward S-&gt; {fmt(f.forward, 1)}
-                    </text>
-                    <text x={n.x} y={n.y + NODE_RADIUS + 23} textAnchor="middle" fill="var(--ink-secondary, #bab2a4)">
-                      Backward {'<-T'} {fmt(f.backward, 1)}
-                    </text>
-                    {isCollision && (
-                      <text x={n.x} y={n.y + NODE_RADIUS + 34} textAnchor="middle" fontSize={8} fill="var(--academic-amber, #d97706)">
-                        ⇔ collision F+B={fmt(f.combined, 1)}
+                {/* bidirectional frontier labels positioned outside the graph interior */}
+                {showFrontier && f && (() => {
+                  const isTopRow = n.id === 'A' || n.id === 'C';
+                  const labelX = n.id === SOURCE ? n.x - 28 : n.id === TARGET ? n.x + 28 : n.x;
+                  const baseY = isTopRow
+                    ? n.y - NODE_RADIUS - (isCollision ? 36 : 26)
+                    : n.y + NODE_RADIUS + (isEndpoint ? 24 : 15);
+                  return (
+                    <g className="font-mono" fontSize={9}>
+                      <text x={labelX} y={baseY} textAnchor="middle" fill="var(--ink-primary, #ede8df)">
+                        Forward S-&gt; {fmt(f.forward, 1)}
                       </text>
-                    )}
-                  </g>
-                )}
+                      <text x={labelX} y={baseY + 11} textAnchor="middle" fill="var(--ink-secondary, #bab2a4)">
+                        Backward {'<-T'} {fmt(f.backward, 1)}
+                      </text>
+                      {isCollision && (
+                        <text x={labelX} y={baseY + 22} textAnchor="middle" fontSize={8} fill="var(--academic-amber, #d97706)">
+                          ⇔ collision F+B={fmt(f.combined, 1)}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}
