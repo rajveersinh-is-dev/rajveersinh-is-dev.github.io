@@ -587,10 +587,10 @@ export const ProjectsSection: React.FC = () => {
                       <div className="p-2.5 rounded bg-black/60 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
                         <div className="text-ink-muted flex items-center space-x-1">
                           <span className="text-academic-amber">$</span>
-                          <span>omni parse --ast rec.math --opt supercompile</span>
+                          <span>omni convert records.json --to csv && omni bench</span>
                         </div>
-                        <div className="text-emerald-400 font-semibold">✓ 24 Inductive state terms folded (0.38ms)</div>
-                        <div className="text-academic-amber/90">» Emission: Cranelift CLIF [zero-heap]</div>
+                        <div className="text-emerald-400 font-semibold">✓ Zero-dependency format transform &amp; equation AST</div>
+                        <div className="text-academic-amber/90">» Modular core engines ↔ Rust &amp; Python CLI drivers</div>
                       </div>
                     )}
 
@@ -606,8 +606,8 @@ export const ProjectsSection: React.FC = () => {
 
                     {project.id === 'umbra' && (
                       <div className="p-2 rounded bg-black/50 border border-paper-border-subtle font-mono text-[10px] space-y-1 select-none">
-                        <div className="text-academic-amber font-semibold">┌─[CLIENT TOKEN]───┐ → ┌─[ZK WITNESS AUDIT]─┐</div>
-                        <div className="text-ink-muted">│ Encrypted Proof  │ → │ Zero-Leakage Verifier │</div>
+                        <div className="text-academic-amber font-semibold">Reported Audit • 70 / 70 Checks Passed</div>
+                        <div className="text-ink-muted">88.67% branch coverage (&gt;85% threshold) • Panic-free Result&lt;T, E&gt;</div>
                       </div>
                     )}
 
@@ -736,6 +736,45 @@ export const ProjectsSection: React.FC = () => {
                 <p className="text-xs text-ink-secondary font-serif leading-relaxed">
                   {project.conciseDescription}
                 </p>
+
+                {/* Tailored Compact Formula / Mechanism Preview */}
+                {(() => {
+                  const previewMeta: Record<string, { label: string; detail: string }> = {
+                    'adhp-cspp': {
+                      label: 'L(λ) = min_p [c(p) + λ·r(p)] − λ·R_max',
+                      detail: 'Bidirectional frontier collision & cost/resource dominance pruning',
+                    },
+                    'dual-pruned-decoding': {
+                      label: 'ℒ(x, λ) = NLL(x) + λ·Cost(x)',
+                      detail: 'Lower convex hull maintenance over combinatorial decoding lattice',
+                    },
+                    'early-warning-complex-systems': {
+                      label: 'AR(1) → 1 · Variance Scaling · Hₚ',
+                      detail: 'Critical slowing down & spectral eigenvalue indicators',
+                    },
+                    'certified-dose': {
+                      label: 'ℱ: TempHyperGraph → ChComplex',
+                      detail: 'Path-crossing functors & H₁ persistence barcode intervals',
+                    },
+                    'sunflower-conjecture-audit': {
+                      label: 'Aᵢ ∩ Aⱼ = Y (i ≠ j)',
+                      detail: 'Uniform hypergraph core-disjointness & fractional spreadness',
+                    },
+                    'lilium-mathematical-art': {
+                      label: 'ΣK ≈ 2πχ (Gauss–Bonnet)',
+                      detail: 'Minimal surfaces, Möbius variations & Bayer 4×4 curvature dithering',
+                    },
+                  };
+                  const meta = previewMeta[project.id];
+                  if (!meta) return null;
+                  return (
+                    <div className="p-2 rounded bg-black/45 border border-paper-border-subtle font-mono text-[10px] space-y-0.5 select-none">
+                      <div className="text-academic-amber font-semibold truncate">{meta.label}</div>
+                      <div className="text-ink-muted truncate">{meta.detail}</div>
+                    </div>
+                  );
+                })()}
+
                 <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
 
                 <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle">

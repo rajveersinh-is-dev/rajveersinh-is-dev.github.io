@@ -1,28 +1,83 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import type { ProjectEntry } from '../../types/content';
 import { Play, RotateCcw, Sliders, Check } from 'lucide-react';
 import { subscribeFrame } from '../../utils/rafScheduler';
+import {
+  EarlyWarningDemo,
+  CertifiedDoseDemo,
+  UmbraDemo,
+  SunflowerDemo,
+} from './demos/ScientificAuditDemos';
+
+const LazyOmniToolkitDemo = lazy(() =>
+  import('./demos/OmniToolkitDemo').then((m) => ({ default: m.OmniToolkitDemo }))
+);
+const LazyDocuTrustDemo = lazy(() =>
+  import('./demos/DocuTrustDemo').then((m) => ({ default: m.DocuTrustDemo }))
+);
+const LazyAdhpCsppDemo = lazy(() =>
+  import('./demos/AdhpCsppDemo').then((m) => ({ default: m.AdhpCsppDemo }))
+);
+const LazyLiliumArtDemo = lazy(() =>
+  import('./demos/LiliumArtDemo').then((m) => ({ default: m.LiliumArtDemo }))
+);
 
 interface ProjectVisualDemoProps {
   project: ProjectEntry;
 }
 
+const DemoSuspenseWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Suspense
+    fallback={
+      <div className="p-4 rounded border border-paper-border-subtle bg-paper-bg-subtle font-mono text-xs text-ink-muted">
+        Mounting interactive demo…
+      </div>
+    }
+  >
+    {children}
+  </Suspense>
+);
+
 export const ProjectVisualDemo: React.FC<ProjectVisualDemoProps> = ({ project }) => {
   switch (project.id) {
     case 'numlang':
       return <NumLangPipelineVisualizer />;
+    case 'omni-toolkit':
+      return (
+        <DemoSuspenseWrapper>
+          <LazyOmniToolkitDemo />
+        </DemoSuspenseWrapper>
+      );
     case 'terrain-erosion-engine':
       return <TerrainErosionSimulator />;
+    case 'umbra':
+      return <UmbraDemo />;
+    case 'docutrust':
+      return (
+        <DemoSuspenseWrapper>
+          <LazyDocuTrustDemo />
+        </DemoSuspenseWrapper>
+      );
+    case 'adhp-cspp':
+      return (
+        <DemoSuspenseWrapper>
+          <LazyAdhpCsppDemo />
+        </DemoSuspenseWrapper>
+      );
     case 'dual-pruned-decoding':
       return <DualPruningHullVisualizer />;
     case 'early-warning-complex-systems':
-      return <EarlyWarningDynamicsVisualizer />;
+      return <EarlyWarningDemo />;
     case 'certified-dose':
-      return <PersistentHomologyHypergraphVisualizer />;
-    case 'umbra':
-      return <UmbraAuditCoverageVisualizer />;
+      return <CertifiedDoseDemo />;
     case 'sunflower-conjecture-audit':
-      return <SunflowerHypergraphVisualizer />;
+      return <SunflowerDemo />;
+    case 'lilium-mathematical-art':
+      return (
+        <DemoSuspenseWrapper>
+          <LazyLiliumArtDemo />
+        </DemoSuspenseWrapper>
+      );
     default:
       return <DefaultSystemArchitectureVisualizer project={project} />;
   }
@@ -446,173 +501,7 @@ const DualPruningHullVisualizer: React.FC = () => {
 };
 
 /* --------------------------------------------------------------------------
-   4. Early Warning Complex Systems: Fluctuation Indicator Visualizer
-   -------------------------------------------------------------------------- */
-const EarlyWarningDynamicsVisualizer: React.FC = () => {
-  return (
-    <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
-      <div className="border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] block font-mono">
-          [CRITICAL SLOWING DOWN DYNAMICAL INDICATORS]
-        </span>
-        <span className="text-ink-muted text-[10px] font-serif italic">
-          Dominant eigenvalue <span className="font-math not-italic"><var className="math-var">λ</var><sub>dom</sub></span> <span className="font-math not-italic">→ 1</span>, Autocorrelation AR(1) and Permutation Entropy
-        </span>
-      </div>
-
-      <div className="p-4 rounded border border-paper-border-strong bg-paper-bg-subtle space-y-3.5">
-        <div className="flex justify-between items-center text-[11px]">
-          <span className="text-ink-secondary font-serif font-semibold">Simulated State Transition:</span>
-          <span className="px-2.5 py-0.5 rounded border border-paper-border-strong bg-paper-bg-base text-academic-amber font-bold font-mono">
-            Approaching Fold Bifurcation
-          </span>
-        </div>
-
-        <div className="space-y-2.5">
-          <div>
-            <div className="flex justify-between text-[10px] text-ink-muted mb-1 font-serif">
-              <span>Lag-1 Autocorrelation AR(1):</span>
-              <span className="text-academic-amber font-bold font-mono">0.89 (High Persistence)</span>
-            </div>
-            <div className="h-1.5 w-full bg-paper-bg-base rounded border border-paper-border-subtle overflow-hidden">
-              <div className="h-full bg-academic-amber rounded" style={{ width: '89%' }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-[10px] text-ink-muted mb-1 font-serif">
-              <span>Variance Scaling (σ²):</span>
-              <span className="text-academic-amber font-bold font-mono">4.2x Baseline</span>
-            </div>
-            <div className="h-1.5 w-full bg-paper-bg-base rounded border border-paper-border-subtle overflow-hidden">
-              <div className="h-full bg-academic-amber rounded" style={{ width: '78%' }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-[10px] text-ink-muted mb-1 font-serif">
-              <span>Permutation Entropy <span className="font-math"><var className="math-var">H</var><sub><var className="math-var">p</var></sub></span>:</span>
-              <span className="text-ink-primary font-bold font-mono">0.61 (Structural Loss)</span>
-            </div>
-            <div className="h-1.5 w-full bg-paper-bg-base rounded border border-paper-border-subtle overflow-hidden">
-              <div className="h-full bg-paper-border-strong rounded" style={{ width: '61%' }} />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* --------------------------------------------------------------------------
-   5. Certified Dose: Persistent Homology Hypergraph Diagram
-   -------------------------------------------------------------------------- */
-const PersistentHomologyHypergraphVisualizer: React.FC = () => {
-  return (
-    <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
-      <div className="border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] block font-mono">
-          [PATH-CROSSING FUNCTORS &amp; PERSISTENCE BARCODES]
-        </span>
-        <span className="text-ink-muted text-[11px] font-math">
-          ℱ: <span className="font-semibold font-mono">TempHyperGraph</span> → <span className="font-semibold font-mono">ChComplex</span>; <span className="font-serif italic ml-2"><var className="math-var">H</var>₁ Invariant Intervals</span>
-        </span>
-      </div>
-
-      <div className="p-4 rounded border border-paper-border-strong bg-paper-bg-subtle space-y-3">
-        <div className="text-ink-secondary text-[11px] font-serif font-semibold">
-          Persistence Barcode Intervals (H₁ Cycles):
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center space-x-2 text-[10px]">
-            <span className="w-10 text-academic-amber font-bold font-mono">β₁ #1</span>
-            <div className="flex-1 bg-paper-bg-base h-2.5 rounded border border-paper-border-subtle relative overflow-hidden">
-              <div className="absolute left-[15%] right-[20%] h-full bg-academic-amber rounded" />
-            </div>
-            <span className="text-ink-muted text-[9px] font-mono">[t=0.15, t=0.80]</span>
-          </div>
-
-          <div className="flex items-center space-x-2 text-[10px]">
-            <span className="w-10 text-academic-amber font-bold font-mono">β₁ #2</span>
-            <div className="flex-1 bg-paper-bg-base h-2.5 rounded border border-paper-border-subtle relative overflow-hidden">
-              <div className="absolute left-[30%] right-[35%] h-full bg-academic-amber rounded" />
-            </div>
-            <span className="text-ink-muted text-[9px] font-mono">[t=0.30, t=0.65]</span>
-          </div>
-
-          <div className="flex items-center space-x-2 text-[10px]">
-            <span className="w-10 text-ink-muted font-mono">β₁ #3</span>
-            <div className="flex-1 bg-paper-bg-base h-2.5 rounded border border-paper-border-subtle relative overflow-hidden">
-              <div className="absolute left-[40%] right-[52%] h-full bg-paper-border-strong rounded" />
-            </div>
-            <span className="text-ink-dim text-[9px] font-mono">[t=0.40, t=0.48] (Noise)</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* --------------------------------------------------------------------------
-   6. Umbra: Software Reliability & Audit Matrix
-   -------------------------------------------------------------------------- */
-const UmbraAuditCoverageVisualizer: React.FC = () => {
-  return (
-    <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
-      <div className="border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] block font-mono">
-          [REPORTED AUDIT METRIC DASHBOARD]
-        </span>
-        <span className="text-ink-muted text-[10px] font-serif italic">
-          Boundary checks, branch coverage, and invariant enforcement
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="p-4 rounded border border-paper-border-strong bg-paper-bg-subtle text-center space-y-1">
-          <div className="text-2xl font-bold text-academic-amber font-serif">70 / 70</div>
-          <div className="text-[10px] text-ink-muted uppercase font-mono">Passing Audit Checks</div>
-        </div>
-
-        <div className="p-4 rounded border border-paper-border-strong bg-paper-bg-subtle text-center space-y-1">
-          <div className="text-2xl font-bold text-academic-amber font-serif">88.67%</div>
-          <div className="text-[10px] text-ink-muted uppercase font-mono">Branch Coverage (&gt;85% req)</div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* --------------------------------------------------------------------------
-   7. Sunflower Conjecture: Erdős-Rado Hypergraph Diagram
-   -------------------------------------------------------------------------- */
-const SunflowerHypergraphVisualizer: React.FC = () => {
-  return (
-    <div className="space-y-4 p-4 rounded border border-paper-border-strong bg-paper-bg-base font-mono text-xs shadow-xs">
-      <div className="border-b border-paper-border-subtle pb-2">
-        <span className="text-academic-amber font-bold uppercase tracking-wider text-[11px] block font-mono">
-          [ERDŐS-RADO SUNFLOWER STRUCTURE SCHEMATIC]
-        </span>
-        <span className="text-ink-muted text-[10px] font-serif italic">
-          <var className="math-var">r</var>-sunflower with shared central kernel <var className="math-var">Y</var> and mutually disjoint petals <var className="math-var">P</var><sub><var className="math-var">i</var></sub>
-        </span>
-      </div>
-
-      <div className="p-4 rounded border border-paper-border-strong bg-paper-bg-subtle text-center space-y-2.5">
-        <div className="text-academic-amber text-sm font-bold font-math">
-          <var className="math-var">A</var><sub><var className="math-var">i</var></sub> <span className="math-op">∩</span> <var className="math-var">A</var><sub><var className="math-var">j</var></sub> <span className="math-op">=</span> <var className="math-var">Y</var> <span className="text-xs font-normal font-serif text-ink-secondary ml-2">(for all distinct <var className="math-var">i</var> ≠ <var className="math-var">j</var>)</span>
-        </div>
-        <p className="text-[11px] text-ink-secondary leading-relaxed font-serif">
-          Audit harness tests uniform set systems under fractional spreadness bounds, systematically verifying absence of pairwise intersecting petals outside kernel Y.
-        </p>
-      </div>
-    </div>
-  );
-};
-
-/* --------------------------------------------------------------------------
-   8. Default Architecture Schematic for other projects
+   4. Fallback Architecture Schematic for future projects
    -------------------------------------------------------------------------- */
 const DefaultSystemArchitectureVisualizer: React.FC<{ project: ProjectEntry }> = ({ project }) => {
   return (

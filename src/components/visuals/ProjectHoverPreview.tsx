@@ -5,13 +5,17 @@ import { subscribeFrame } from '../../utils/rafScheduler';
 import { usePreferences } from '../../context';
 
 const CANVAS_DEMO_IDS = new Set([
+  'numlang',
+  'omni-toolkit',
   'terrain-erosion-engine',
+  'umbra',
+  'docutrust',
+  'adhp-cspp',
   'dual-pruned-decoding',
   'early-warning-complex-systems',
   'certified-dose',
-  'umbra',
   'sunflower-conjecture-audit',
-  'numlang',
+  'lilium-mathematical-art',
 ]);
 
 const BAYER_4X4 = [
