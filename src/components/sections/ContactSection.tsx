@@ -147,7 +147,7 @@ export const ContactSection: React.FC = () => {
                   className="inline-flex items-center space-x-2 text-ink-secondary hover:text-ink-primary hover:underline transition-colors"
                 >
                   <LinkedinIcon className="w-4 h-4 text-ink-muted" />
-                  <span>LinkedIn: rajveer-pardeshi</span>
+                  <span>LinkedIn: rajveersinh-pardeshi</span>
                   <ExternalLink className="w-3 h-3 text-ink-muted" />
                 </a>
               </div>

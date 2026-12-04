@@ -91,7 +91,7 @@ export function buildCvDocument(): jsPDF {
   );
   y += 12;
   doc.text(
-    `ORCID: 0009-0004-7838-4064  |  Kaggle: kaggle.com/rajveerpardeshi  |  LinkedIn: linkedin.com/in/rajveer-pardeshi-6bb944401`,
+    `ORCID: 0009-0004-7838-4064  |  Kaggle: kaggle.com/rajveerpardeshi  |  LinkedIn: linkedin.com/in/rajveersinh-pardeshi-6bb944401`,
     margin,
     y
   );

@@ -124,7 +124,7 @@ describe('Authoritative Content & Strict Honesty Validation', () => {
   it('verifies approved contact details and profiles', () => {
     expect(contactData.email).toBe('rajveer28dec@gmail.com');
     expect(contactData.githubUrl).toBe('https://github.com/rajveersinh-is-dev');
-    expect(contactData.linkedinUrl).toContain('rajveer-pardeshi');
+    expect(contactData.linkedinUrl).toContain('rajveersinh-pardeshi-6bb944401');
     expect(contactData.orcidUrl).toBe('https://orcid.org/0009-0004-7838-4064');
     expect(contactData.kaggleUrl).toBe('https://www.kaggle.com/rajveerpardeshi');
   });
