@@ -93,6 +93,12 @@ export const ResearchInterestsSection: React.FC = () => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
 
       const items = researchInterestsData;
+      if (e.key === '0' && items.length >= 10) {
+        e.preventDefault();
+        playClick(850);
+        setSelectedId(items[9].id);
+        return;
+      }
       const keyNum = parseInt(e.key, 10);
       if (!isNaN(keyNum) && keyNum >= 1 && keyNum <= items.length) {
         e.preventDefault();
@@ -162,7 +168,7 @@ export const ResearchInterestsSection: React.FC = () => {
 
         {/* Introduction text */}
         <p className="font-serif text-sm text-ink-secondary leading-relaxed max-w-3xl">
-          Click a card or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-primary">1–9</kbd> to highlight structural links across areas.
+          Click a card or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-primary">1–9</kbd> / <kbd className="font-mono text-xs px-1.5 py-0.5 rounded border border-paper-border-subtle bg-paper-bg-base text-ink-primary">0</kbd> (card 10) to highlight structural links across all 10 areas.
         </p>
 
         {/* Oxford Rule Divider */}
@@ -301,7 +307,7 @@ export const ResearchInterestsSection: React.FC = () => {
           ) : (
             <div className="text-ink-muted flex items-center space-x-2 py-2">
               <CornerDownRight className="w-3.5 h-3.5 text-academic-amber" />
-              <span>Keyboard Traversal: Press <kbd className="text-ink-primary font-bold">1–9</kbd> or <kbd className="text-ink-primary font-bold">↑↓ / ←→</kbd> arrow keys to navigate theoretical lattice.</span>
+              <span>Keyboard Navigation: Press <kbd className="text-ink-primary font-bold">1–9</kbd>, <kbd className="text-ink-primary font-bold">0</kbd> (card 10), or <kbd className="text-ink-primary font-bold">↑↓ / ←→</kbd> arrow keys to traverse all {researchInterestsData.length} areas.</span>
             </div>
           )}
         </div>
