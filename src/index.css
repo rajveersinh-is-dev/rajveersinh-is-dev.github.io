@@ -588,6 +588,10 @@ html.vt-theme-wipe::view-transition-new(root) {
   vertical-align: middle;
 }
 
+.font-display {
+  font-family: "Instrument Serif", "Newsreader Variable", "Computer Modern", Georgia, serif;
+}
+
 .font-serif {
   font-family: "Newsreader Variable", "Computer Modern", "Latin Modern Roman", Charter, "Bitstream Charter", "STIX Two Text", Garamond, "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
 }

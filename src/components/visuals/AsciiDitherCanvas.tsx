@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
+import { subscribeFrame, subscribeScroll, type FrameHandle } from '../../utils/rafScheduler';
 import { usePreferences } from '../../context';
 
 export type VisualMode = 'ascii-field' | 'dither-distortion' | 'hidden-structures' | 'hybrid';
@@ -87,11 +87,12 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     const cellSpacing = density === 'compact' ? 14 : density === 'sparse' ? 24 : 18;
 
     // Precompute quantized color strings to avoid per-frame GC allocations
-    const basePointColor = `rgba(51, 65, 85, ${(0.08 * opacity).toFixed(3)})`;
-    const ditherMutedColor = `rgba(100, 116, 139, ${(0.08 * opacity).toFixed(3)})`;
+    const basePointColor = `rgba(186, 178, 164, ${(0.24 * opacity).toFixed(3)})`;
+    const baseHaloColor = `rgba(217, 119, 6, ${(0.18 * opacity).toFixed(3)})`;
+    const ditherMutedColor = `rgba(148, 140, 128, ${(0.16 * opacity).toFixed(3)})`;
     const slateBuckets = Array.from({ length: 8 }, (_, b) => {
-      const alpha = (0.11 + (b / 7) * 0.16) * opacity;
-      return `rgba(148, 163, 184, ${alpha.toFixed(3)})`;
+      const alpha = (0.14 + (b / 7) * 0.18) * opacity;
+      return `rgba(168, 162, 152, ${alpha.toFixed(3)})`;
     });
     const amberBuckets = Array.from({ length: 8 }, (_, b) => {
       const alpha = 0.35 + (b / 7) * 0.6;
@@ -141,12 +142,25 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       }
     };
 
+    let renderFrameRef: (() => boolean) | null = null;
+    const cachedBounds = { left: 0, top: 0, width: 0, height: 0 };
+
+    const updateBounds = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      cachedBounds.left = rect.left;
+      cachedBounds.top = rect.top;
+      cachedBounds.width = rect.width;
+      cachedBounds.height = rect.height;
+    };
+
     const handleResize = () => {
       if (!canvas || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
+      updateBounds();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
+      width = cachedBounds.width;
+      height = cachedBounds.height;
+      if (width <= 0 || height <= 0) return;
 
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -179,6 +193,7 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
       }
 
       generateAttractor(width, height);
+      renderFrameRef?.();
     };
 
     handleResize();
@@ -188,9 +203,20 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     }
 
     let time = 0;
+    let ambientAccumMs = 0;
 
-    const renderFrame = () => {
-      time += 0.02;
+    const renderFrame = (dtMs = 16.67) => {
+      if (width <= 0 || height <= 0) return !staticMotion;
+      if (!staticMotion && !mouseRef.current.isInteracting && mouseRef.current.trail.length === 0 && mode === 'hidden-structures') {
+        ambientAccumMs += dtMs;
+        if (ambientAccumMs < 32) {
+          return true;
+        }
+        ambientAccumMs = 0;
+      } else {
+        ambientAccumMs = 0;
+      }
+      time += 0.022;
 
       // Mouse position smoothing with spring velocity tracking
       const m = mouseRef.current;
@@ -349,18 +375,42 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
         }
       }
 
-      // Render mode: C. Hidden Mathematical Structures (Clifford Attractor)
+      // Render mode: C. Hidden Mathematical Structures (Ordered Bayer backdrop + Clifford Attractor)
       if (mode === 'hidden-structures' || mode === 'hybrid') {
+        // Subtle ambient ordered Bayer 4x4 halftone texture across the field so background dithering stays consistently visible
+        const bgStep = Math.max(12, cellSpacing * 0.75);
+        const bgCols = Math.ceil(width / bgStep);
+        const bgRows = Math.ceil(height / bgStep);
+        ctx.fillStyle = ditherMutedColor;
+        for (let r = 0; r < bgRows; r++) {
+          for (let c = 0; c < bgCols; c++) {
+            const x = c * bgStep;
+            const y = r * bgStep;
+            const val = (Math.sin(x * 0.014 + time * 0.45) + Math.cos(y * 0.016 - time * 0.35) + 2) / 4;
+            const threshold = BAYER_4X4[r & 3][c & 3] / 16;
+            if (val > threshold + 0.12 && val < threshold + 0.42) {
+              ctx.fillRect(x, y, 2, 2);
+            }
+          }
+        }
+
         const pts = clifford.points;
         const pLen = pts.length;
-        const hitRadius = m.radius * 1.35;
+        const hitRadius = m.radius * 1.4;
 
-        // Batch all unhighlighted points in a single fillStyle pass
+        // Batch all ambient attractor points with clear baseline legibility
         ctx.fillStyle = basePointColor;
         for (let i = 0; i < pLen; i += 2) {
           const pt = pts[i];
           if (!hasPointer || Math.abs(pt.x - m.x) > hitRadius || Math.abs(pt.y - m.y) > hitRadius) {
-            ctx.fillRect(pt.x, pt.y, 1, 1);
+            ctx.fillRect(pt.x, pt.y, 1.5, 1.5);
+          }
+        }
+        ctx.fillStyle = baseHaloColor;
+        for (let i = 1; i < pLen; i += 6) {
+          const pt = pts[i];
+          if (!hasPointer || Math.abs(pt.x - m.x) > hitRadius || Math.abs(pt.y - m.y) > hitRadius) {
+            ctx.fillRect(pt.x, pt.y, 2, 2);
           }
         }
 
@@ -372,13 +422,13 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
 
             if (distToMouse < hitRadius) {
               const proximity = 1 - distToMouse / hitRadius;
-              ctx.fillStyle = `rgba(245, 158, 11, ${(proximity * 0.85).toFixed(2)})`;
+              ctx.fillStyle = `rgba(245, 158, 11, ${(proximity * 0.88).toFixed(2)})`;
               ctx.beginPath();
               ctx.arc(pt.x, pt.y, 1.2 + proximity * 1.6, 0, Math.PI * 2);
               ctx.fill();
 
               if (i > 0 && Math.hypot(pt.x - pts[i - 1].x, pt.y - pts[i - 1].y) < 48) {
-                ctx.strokeStyle = `rgba(255, 119, 0, ${(proximity * 0.38).toFixed(2)})`;
+                ctx.strokeStyle = `rgba(255, 119, 0, ${(proximity * 0.42).toFixed(2)})`;
                 ctx.lineWidth = 0.75;
                 ctx.beginPath();
                 ctx.moveTo(pt.x, pt.y);
@@ -387,30 +437,48 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
               }
             } else {
               ctx.fillStyle = basePointColor;
-              ctx.fillRect(pt.x, pt.y, 1, 1);
+              ctx.fillRect(pt.x, pt.y, 1.5, 1.5);
             }
           }
         }
       }
 
-      // Pause automatically when static hidden-structures field settles
-      const needsMoreFrames =
-        mode !== 'hidden-structures' ||
-        m.isInteracting ||
-        m.trail.length > 0 ||
-        Math.abs(m.vx) > 0.05 ||
-        Math.abs(m.vy) > 0.05;
-
-      return !staticMotion && needsMoreFrames;
+      // Keep subtle Bayer field alive while visible in viewport (auto-paused off-screen by rafScheduler)
+      return !staticMotion;
     };
+
+    renderFrameRef = renderFrame;
+
+    // Window-level pointer tracking using cached bounds so hovering foreground hero text/cards never clears the backdrop
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      if (!interactive || e.pointerType === 'touch') return;
+      const x = e.clientX - cachedBounds.left;
+      const y = e.clientY - cachedBounds.top;
+      if (x >= 0 && x <= cachedBounds.width && y >= 0 && y <= cachedBounds.height) {
+        mouseRef.current.targetX = x;
+        mouseRef.current.targetY = y;
+        mouseRef.current.isInteracting = true;
+        wakeRenderRef.current?.();
+      } else if (mouseRef.current.isInteracting) {
+        mouseRef.current.targetX = -1000;
+        mouseRef.current.targetY = -1000;
+        mouseRef.current.isInteracting = false;
+      }
+    };
+
+    let unsubscribeScroll: (() => void) | null = null;
+    if (interactive && !staticMotion) {
+      window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
+      unsubscribeScroll = subscribeScroll(updateBounds);
+    }
 
     if (staticMotion) {
       renderFrame();
       wakeRenderRef.current = null;
     } else {
-      // Paint initial static state immediately and subscribe to shared rAF scheduler
+      // Paint initial frame immediately and subscribe to shared visibility-gated rAF scheduler
       renderFrame();
-      frameHandle = subscribeFrame(`ascii-dither-${mode}`, renderFrame, {
+      frameHandle = subscribeFrame(`ascii-dither-${mode}`, (dtMs) => renderFrame(dtMs), {
         element: containerRef.current,
         active: true,
       });
@@ -418,7 +486,12 @@ export const AsciiDitherCanvas: React.FC<AsciiDitherCanvasProps> = ({
     }
 
     return () => {
+      renderFrameRef = null;
       wakeRenderRef.current = null;
+      if (interactive && !staticMotion) {
+        window.removeEventListener('pointermove', handleWindowPointerMove);
+        unsubscribeScroll?.();
+      }
       frameHandle?.unsubscribe();
       resizeObserver.disconnect();
     };

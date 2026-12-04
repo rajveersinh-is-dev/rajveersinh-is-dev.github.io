@@ -99,6 +99,13 @@ export default {
         },
       },
       fontFamily: {
+        display: [
+          '"Instrument Serif"',
+          '"Newsreader Variable"',
+          '"Computer Modern"',
+          'Georgia',
+          'serif',
+        ],
         serif: [
           '"Newsreader Variable"',
           '"Computer Modern"',

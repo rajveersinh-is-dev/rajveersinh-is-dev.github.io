@@ -284,7 +284,7 @@ export const HeroSection: React.FC = () => {
         <AsciiDitherCanvas
           mode="hidden-structures"
           density="normal"
-          opacity={visualEffectsEnabled ? 0.65 : 0.15}
+          opacity={visualEffectsEnabled ? 0.88 : 0.28}
           interactive={visualEffectsEnabled}
         />
       </div>
@@ -338,17 +338,17 @@ export const HeroSection: React.FC = () => {
               <div className="space-y-1 pointer-events-auto select-none">
                 <h1
                   aria-label="Rajveersinh Vishal Pardeshi"
-                  className="font-serif tracking-tight text-ink-primary"
+                  className="font-display tracking-tight text-ink-primary"
                 >
                   <span className="sr-only">Rajveersinh Vishal Pardeshi</span>
                   <div aria-hidden="true">
-                    <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-3 pb-1">
+                    <MaskedReveal delayMs={100} className="overflow-visible" innerClassName="pt-4 pb-1">
                       <span
                         ref={row1Ref}
                         onPointerEnter={handleWordPointerEnter(1)}
                         onPointerMove={handleWordPointerMove(1)}
                         onPointerLeave={handleWordPointerLeave}
-                        className="hero-word block text-[clamp(1.75rem,7.2vw,4.5rem)] lg:text-[clamp(2.35rem,4.7vw,4.35rem)] whitespace-nowrap font-black leading-none tracking-tight"
+                        className="hero-word font-display block text-[clamp(2.55rem,9vw,5.75rem)] lg:text-[clamp(3.35rem,6.2vw,6.15rem)] whitespace-nowrap font-normal leading-[0.88] tracking-[0.015em]"
                       >
                     {FIRST_NAME_LETTERS.map((char, i) => {
                       const id = `first-${i}`;
@@ -363,14 +363,14 @@ export const HeroSection: React.FC = () => {
                           onClick={() => toggleLetterOrange(id, i, char)}
                           className={`hero-letter inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2.5 hover:scale-125 hover:z-30 relative active:scale-95 ${
                             isHighlighted
-                              ? `text-orange-500 dark:text-[#ff6600] font-black ${isHyperbolic ? 'font-serif italic' : ''}`
+                              ? `text-orange-500 dark:text-[#ff6600] font-normal ${isHyperbolic ? 'font-display italic' : ''}`
                               : 'text-ink-primary hover:text-ink-primary'
                           }`}
                           style={{
                             textShadow: isHighlighted
                               ? theme === 'paper'
                                 ? '0 0 14px rgba(234, 88, 12, 0.45)'
-                                : '0 0 20px rgba(255, 102, 0, 0.8), 0 0 35px rgba(255, 102, 0, 0.45)'
+                                : '0 0 22px rgba(255, 102, 0, 0.85), 0 0 40px rgba(255, 102, 0, 0.45)'
                               : undefined,
                           }}
                           title={
@@ -394,7 +394,7 @@ export const HeroSection: React.FC = () => {
                     onPointerEnter={handleWordPointerEnter(2)}
                     onPointerMove={handleWordPointerMove(2)}
                     onPointerLeave={handleWordPointerLeave}
-                    className="hero-word block text-xl min-[400px]:text-2xl sm:text-4xl md:text-5xl font-serif font-light text-ink-muted sm:translate-x-8 md:translate-x-12 mt-1 sm:mt-2 tracking-normal"
+                    className="hero-word font-display block text-[clamp(1.45rem,4.2vw,3.15rem)] font-normal text-ink-secondary sm:translate-x-8 md:translate-x-12 mt-2 sm:mt-3 tracking-[0.14em]"
                   >
                     {[
                       { word: SECOND_NAME_VISHAL, prefix: 'second-v', offset: 13 },
@@ -402,7 +402,7 @@ export const HeroSection: React.FC = () => {
                     ].map(({ word, prefix, offset }, wordIdx) => (
                       <React.Fragment key={prefix}>
                         {wordIdx > 0 && (
-                          <span className="inline-block w-[0.25em] sm:w-[0.3em] select-none">&nbsp;</span>
+                          <span className="inline-block w-[0.28em] sm:w-[0.35em] select-none">&nbsp;</span>
                         )}
                         {word.split('').map((char, i) => {
                           const id = `${prefix}-${i}`;
@@ -414,8 +414,8 @@ export const HeroSection: React.FC = () => {
                               onClick={() => toggleLetterOrange(id, offset + i, char)}
                               className={`hero-letter hero-letter--sub inline-block cursor-pointer select-none transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1.56,0.36,1)] origin-bottom hover:-translate-y-2 hover:scale-125 hover:z-30 relative active:scale-95 ${
                                 isOrange
-                                  ? 'text-orange-500 dark:text-[#ff6600] font-semibold'
-                                  : 'text-ink-muted hover:text-ink-primary'
+                                  ? 'text-orange-500 dark:text-[#ff6600] font-normal'
+                                  : 'text-ink-secondary hover:text-ink-primary'
                               }`}
                               style={{
                                 textShadow: isOrange

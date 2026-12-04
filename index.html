@@ -12,9 +12,24 @@
     <meta name="theme-color" content="#121110" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="preload" as="font" type="font/woff2" href="./fonts/newsreader-latin-wght-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/instrument-serif-latin-400-normal.woff2" crossorigin />
 
-    <!-- Self-Hosted Variable Fonts (SIL Open Font License 1.1) -->
+    <!-- Self-Hosted Variable & Display Fonts (SIL Open Font License 1.1) -->
     <style>
+      @font-face {
+        font-family: "Instrument Serif";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("./fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Instrument Serif";
+        font-style: italic;
+        font-weight: 400;
+        font-display: swap;
+        src: url("./fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+      }
       @font-face {
         font-family: "Newsreader Variable";
         font-style: normal;
