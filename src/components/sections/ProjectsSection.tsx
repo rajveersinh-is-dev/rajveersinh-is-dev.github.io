@@ -451,8 +451,8 @@ export const ProjectsSection: React.FC = () => {
           {/* Secondary Featured Projects Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             {otherFeatured.map((project, idx) => (
-              <div key={project.id} ref={registerCardRef(project.id)} className="col-span-1 flex">
-              <MaskedReveal stagger={idx} staggerStepMs={70} className="w-full flex">
+              <div key={project.id} ref={registerCardRef(project.id)} className="col-span-1 flex min-w-0">
+              <MaskedReveal stagger={idx} staggerStepMs={70} className="w-full flex min-w-0" innerClassName="w-full flex min-w-0">
               <TiltCard
                 id={`project-${project.id}`}
                 maxTilt={6}
@@ -469,9 +469,9 @@ export const ProjectsSection: React.FC = () => {
                     handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="relative w-full rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="relative w-full min-w-0 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between overflow-hidden group shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
-                  <div className="p-5 sm:p-6 space-y-4 flex-1">
+                  <div className="p-5 sm:p-6 space-y-4 flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="text-[11px] text-ink-muted font-mono block mb-1">
@@ -587,8 +587,8 @@ export const ProjectsSection: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {additionalProjects.map((project, idx) => (
-              <div key={project.id} ref={registerCardRef(project.id)} className="flex">
-              <MaskedReveal stagger={idx} staggerStepMs={60} className="w-full flex">
+              <div key={project.id} ref={registerCardRef(project.id)} className="flex min-w-0">
+              <MaskedReveal stagger={idx} staggerStepMs={60} className="w-full flex min-w-0" innerClassName="w-full flex min-w-0">
               <TiltCard
                 id={`project-${project.id}`}
                 maxTilt={4}
@@ -604,10 +604,10 @@ export const ProjectsSection: React.FC = () => {
                     handleOpenProject(project, 'overview', e.currentTarget);
                   }
                 }}
-                className="relative w-full p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 overflow-hidden shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
+                className="relative w-full min-w-0 p-5 rounded border border-paper-border-subtle bg-paper-bg-subtle hover:border-academic-amber transition-all flex flex-col justify-between space-y-3 overflow-hidden shadow-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-academic-amber"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0">
                     <span className="text-[11px] text-ink-muted font-mono block mb-0.5">
                       {project.category}
                     </span>
@@ -680,7 +680,7 @@ export const ProjectsSection: React.FC = () => {
                   const meta = previewMeta[project.id];
                   if (!meta) return null;
                   return (
-                    <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none">
+                    <div className="px-3 py-2 rounded bg-paper-bg-base border border-paper-border-subtle font-mono text-[11px] space-y-0.5 select-none min-w-0">
                       <div className="text-academic-amber truncate">{meta.label}</div>
                       <div className="text-ink-muted truncate">{meta.detail}</div>
                     </div>
@@ -689,8 +689,8 @@ export const ProjectsSection: React.FC = () => {
 
                 <ProjectCardPreview project={project} active={hoveredProjectId === project.id} />
 
-                <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle gap-2">
-                  <div className="text-[11px] font-mono text-ink-muted truncate">
+                <div className="flex items-center justify-between pt-2 border-t border-paper-border-subtle gap-2 min-w-0">
+                  <div className="text-[11px] font-mono text-ink-muted truncate min-w-0 flex-1">
                     {project.technologies.slice(0, 4).join(' · ')}
                   </div>
 
