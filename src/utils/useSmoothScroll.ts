@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import { subscribeFrame } from './rafScheduler';
 import { usePreferences } from '../context';
 
@@ -43,10 +44,11 @@ export function useSmoothScroll(): void {
     }
 
     const lenis = new Lenis({
-      lerp: 0.11,
+      lerp: 0.1,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 1,
       touchMultiplier: 1.5,
+      autoRaf: false,
     });
 
     lenisRef.current = lenis;

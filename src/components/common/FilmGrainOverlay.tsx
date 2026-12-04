@@ -25,8 +25,9 @@ export const FilmGrainOverlay: React.FC = () => {
       data-testid="film-grain-overlay"
       className="fixed inset-0 z-30 pointer-events-none select-none"
       style={{
-        opacity: 0.04,
-        mixBlendMode: 'overlay',
+        opacity: 0.028,
+        transform: 'translateZ(0)',
+        willChange: 'transform',
         backgroundImage: `url("${NOISE_TILE_DATA_URI}")`,
         backgroundRepeat: 'repeat',
         backgroundSize: '96px 96px',

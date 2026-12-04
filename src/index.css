@@ -73,8 +73,13 @@
     --accent-orange: var(--academic-seal);
   }
 
-  html {
+  /* Native smooth scroll only when Lenis is inactive and motion is allowed */
+  html:not(.lenis-smooth):not(.calm-mode) {
     scroll-behavior: smooth;
+  }
+
+  html.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
   }
 
   body {
@@ -212,16 +217,13 @@ html.vt-theme-wipe::view-transition-new(root) {
 
 @keyframes ditherBandSweep {
   0% {
-    opacity: 0.35;
-    transform: scaleX(0.96);
+    opacity: 0.45;
   }
   50% {
     opacity: 1;
-    transform: scaleX(1);
   }
   100% {
-    opacity: 0.35;
-    transform: scaleX(0.96);
+    opacity: 0.45;
   }
 }
 

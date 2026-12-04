@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import heroAssetUrl from '../../assets/hero.png';
-import { subscribeFrame } from '../../utils/rafScheduler';
+import { subscribeFrame, type FrameHandle } from '../../utils/rafScheduler';
 import { usePreferences } from '../../context';
 
 const BAYER_4X4 = [
@@ -18,6 +18,7 @@ const BAYER_4X4 = [
 export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = '' }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const frameHandleRef = useRef<FrameHandle | null>(null);
   const { theme, calmMode, visualEffectsEnabled } = usePreferences();
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
@@ -117,6 +118,7 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
         }
         if (nextSamples.length > 0) {
           samples = nextSamples;
+          drawFrame();
         }
       } catch {
         // Keep geometric fallback if image sampling fails
@@ -140,14 +142,28 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
 
     const drawFrame = () => {
       const p = pointerRef.current;
+      let settled = true;
+
       if (!staticMotion) {
-        phase += 0.025;
-        p.x += (p.tx - p.x) * 0.16;
-        p.y += (p.ty - p.y) * 0.16;
-        const targetTiltX = p.hovering ? ((p.x - size / 2) / (size / 2)) * 6 : Math.sin(phase * 0.7) * 2.5;
-        const targetTiltY = p.hovering ? ((p.y - size / 2) / (size / 2)) * 6 : Math.cos(phase * 0.6) * 2.5;
-        p.tiltX += (targetTiltX - p.tiltX) * 0.12;
-        p.tiltY += (targetTiltY - p.tiltY) * 0.12;
+        if (p.hovering) {
+          phase += 0.03;
+          p.x += (p.tx - p.x) * 0.18;
+          p.y += (p.ty - p.y) * 0.18;
+          const targetTiltX = ((p.x - size / 2) / (size / 2)) * 6;
+          const targetTiltY = ((p.y - size / 2) / (size / 2)) * 6;
+          p.tiltX += (targetTiltX - p.tiltX) * 0.14;
+          p.tiltY += (targetTiltY - p.tiltY) * 0.14;
+          settled = false;
+        } else {
+          p.tiltX *= 0.85;
+          p.tiltY *= 0.85;
+          if (Math.abs(p.tiltX) > 0.05 || Math.abs(p.tiltY) > 0.05) {
+            settled = false;
+          } else {
+            p.tiltX = 0;
+            p.tiltY = 0;
+          }
+        }
       }
 
       ctx.clearRect(0, 0, size, size);
@@ -159,7 +175,7 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
         const row = (s.y / sampleStep) | 0;
         const threshold = BAYER_4X4[row & 3][col & 3] / 16;
 
-        const wave = staticMotion ? 0 : Math.sin(s.x * 0.03 + s.y * 0.03 + phase) * 0.08;
+        const wave = !staticMotion && p.hovering ? Math.sin(s.x * 0.03 + s.y * 0.03 + phase) * 0.08 : 0;
         const density = s.lum * 0.65 + s.alpha * 0.35 + wave;
 
         if (density > threshold) {
@@ -178,7 +194,7 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
         }
       }
 
-      return !staticMotion;
+      return !staticMotion && !settled;
     };
 
     drawFrame();
@@ -190,11 +206,13 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
 
     const handle = subscribeFrame('hero-focal-canvas', drawFrame, {
       element: container,
-      active: true,
+      active: false,
     });
+    frameHandleRef.current = handle;
 
     return () => {
       cancelled = true;
+      frameHandleRef.current = null;
       handle.unsubscribe();
     };
   }, [theme, staticMotion]);
@@ -205,12 +223,14 @@ export const HeroFocalCanvas: React.FC<{ className?: string }> = ({ className = 
     pointerRef.current.tx = e.clientX - rect.left;
     pointerRef.current.ty = e.clientY - rect.top;
     pointerRef.current.hovering = true;
+    frameHandleRef.current?.wake();
   };
 
   const handlePointerLeave = () => {
     pointerRef.current.hovering = false;
     pointerRef.current.tx = -1000;
     pointerRef.current.ty = -1000;
+    frameHandleRef.current?.wake();
   };
 
   return (
