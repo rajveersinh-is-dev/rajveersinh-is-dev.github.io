@@ -148,9 +148,9 @@ export const ConnectionsGraphSection: React.FC = () => {
 
             const dx = nodeB.x - nodeA.x;
             const dy = nodeB.y - nodeA.y;
-            const distSq = dx * dx + dy * dy + 150;
+            const distSq = dx * dx + dy * dy + 180;
             const dist = Math.sqrt(distSq);
-            const repForce = 2200 / distSq;
+            const repForce = 3400 / distSq;
 
             const nx = dx / dist;
             const ny = dy / dist;
@@ -166,7 +166,7 @@ export const ConnectionsGraphSection: React.FC = () => {
         }
 
         // 2. Hooke's Law spring forces along relational edges
-        const restLength = 140;
+        const restLength = 155;
         const springK = 0.022;
 
         edges.forEach((edge) => {
@@ -208,8 +208,8 @@ export const ConnectionsGraphSection: React.FC = () => {
             node.y += node.vy;
 
             // Boundary constraints (SVG canvas: 800 x 600)
-            node.x = Math.max(35, Math.min(765, node.x));
-            node.y = Math.max(35, Math.min(565, node.y));
+            node.x = Math.max(65, Math.min(735, node.x));
+            node.y = Math.max(48, Math.min(552, node.y));
           }
 
           totalKineticEnergy += node.vx * node.vx + node.vy * node.vy;
@@ -386,37 +386,33 @@ export const ConnectionsGraphSection: React.FC = () => {
   // Dynamically computes the optimal angle around the node that maximizes angular clearance
   // from incident connecting edges while harmonizing with outward celestial radial expansion,
   // completely preventing collisions between text labels, lines, and adjacent nodes.
-  const getLabelPlacement = (
-    nodeId: string,
-    nodeX: number,
-    nodeY: number,
-    isSelected: boolean
-  ) => {
-    const nodeData = connectionsGraphData.find((n) => n.id === nodeId);
-    const connectedIds = nodeData ? nodeData.connections : [];
+  // Global collision-aware label placement across all nodes so text boxes never overlap
+  const resolvedLabelPositions = useMemo(() => {
+    const getIdealLabelAngle = (
+      nodeId: string,
+      nodeX: number,
+      nodeY: number
+    ): number => {
+      const nodeData = connectionsGraphData.find((n) => n.id === nodeId);
+      const connectedIds = nodeData ? nodeData.connections : [];
 
-    // Find all incident edges (bidirectional)
-    const neighborCoords: { x: number; y: number }[] = [];
-    connectedIds.forEach((cId) => {
-      const p = positions[cId] || initialPositions[cId];
-      if (p) neighborCoords.push(p);
-    });
-    connectionsGraphData.forEach((other) => {
-      if (other.id !== nodeId && other.connections.includes(nodeId) && !connectedIds.includes(other.id)) {
-        const p = positions[other.id] || initialPositions[other.id];
+      const neighborCoords: { x: number; y: number }[] = [];
+      connectedIds.forEach((cId) => {
+        const p = positions[cId] || initialPositions[cId];
         if (p) neighborCoords.push(p);
-      }
-    });
+      });
+      connectionsGraphData.forEach((other) => {
+        if (other.id !== nodeId && other.connections.includes(nodeId) && !connectedIds.includes(other.id)) {
+          const p = positions[other.id] || initialPositions[other.id];
+          if (p) neighborCoords.push(p);
+        }
+      });
 
-    let outwardAngle = Math.atan2(nodeY - 300, nodeX - 400);
-    if (outwardAngle < 0) outwardAngle += 2 * Math.PI;
+      let outwardAngle = Math.atan2(nodeY - 300, nodeX - 400);
+      if (outwardAngle < 0) outwardAngle += 2 * Math.PI;
 
-    let bestAngle: number;
+      if (neighborCoords.length === 0) return outwardAngle;
 
-    if (neighborCoords.length === 0) {
-      bestAngle = outwardAngle;
-    } else {
-      // Calculate angles from this node to each neighbor in [0, 2*PI)
       const angles: number[] = [];
       neighborCoords.forEach((nbr) => {
         let a = Math.atan2(nbr.y - nodeY, nbr.x - nodeX);
@@ -426,94 +422,141 @@ export const ConnectionsGraphSection: React.FC = () => {
       angles.sort((a, b) => a - b);
 
       const k = angles.length;
-      const minClearance = (55 * Math.PI) / 180; // 55 degrees safe clearance
+      const minClearance = (55 * Math.PI) / 180;
 
-      // Check if outward radial direction falls inside a wide gap with >= 55 deg clearance
-      let outwardSafe = false;
       for (let i = 0; i < k; i++) {
         const a1 = angles[i];
         const a2 = i === k - 1 ? angles[0] + 2 * Math.PI : angles[i + 1];
         let o = outwardAngle;
         if (o < a1) o += 2 * Math.PI;
         if (o >= a1 + minClearance && o <= a2 - minClearance) {
-          // Verify canvas boundary containment for outward direction
           const candX = nodeX + Math.cos(outwardAngle) * 26;
           const candY = nodeY + Math.sin(outwardAngle) * 26;
-          if (candX >= 45 && candX <= 755 && candY >= 25 && candY <= 575) {
-            outwardSafe = true;
-            break;
+          if (candX >= 55 && candX <= 745 && candY >= 30 && candY <= 570) {
+            return outwardAngle;
           }
         }
       }
 
-      if (outwardSafe) {
-        bestAngle = outwardAngle;
-      } else {
-        // Find the gap bisector that maximizes clearance and stays in bounds
-        interface GapOption {
-          score: number;
-          bisector: number;
-        }
-        const gaps: GapOption[] = [];
-
-        for (let i = 0; i < k; i++) {
-          const nextA = i === k - 1 ? angles[0] + 2 * Math.PI : angles[i + 1];
-          const gapSize = nextA - angles[i];
-          const bisector = (angles[i] + gapSize / 2) % (2 * Math.PI);
-
-          const candX = nodeX + Math.cos(bisector) * 26;
-          const candY = nodeY + Math.sin(bisector) * 26;
-          const inBounds = candX >= 45 && candX <= 755 && candY >= 25 && candY <= 575;
-
-          const score = gapSize * (inBounds ? 1.0 : 0.2);
-          gaps.push({ score, bisector });
-        }
-
-        gaps.sort((a, b) => b.score - a.score);
-        bestAngle = gaps[0].bisector;
+      const gaps: { score: number; bisector: number }[] = [];
+      for (let i = 0; i < k; i++) {
+        const nextA = i === k - 1 ? angles[0] + 2 * Math.PI : angles[i + 1];
+        const gapSize = nextA - angles[i];
+        const bisector = (angles[i] + gapSize / 2) % (2 * Math.PI);
+        const candX = nodeX + Math.cos(bisector) * 26;
+        const candY = nodeY + Math.sin(bisector) * 26;
+        const inBounds = candX >= 55 && candX <= 745 && candY >= 30 && candY <= 570;
+        gaps.push({ score: gapSize * (inBounds ? 1.0 : 0.2), bisector });
       }
+      gaps.sort((a, b) => b.score - a.score);
+      return gaps[0].bisector;
+    };
+
+    interface BBox {
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
     }
+    const placedBoxes: BBox[] = [];
+    const result: Record<string, { x: number; y: number; anchor: 'start' | 'middle' | 'end' }> = {};
 
-    const cosA = Math.cos(bestAngle);
-    const sinA = Math.sin(bestAngle);
-    const haloRadius = isSelected ? 22 : 16;
+    const nodeCircles = connectionsGraphData.map((n) => {
+      const p = positions[n.id] || initialPositions[n.id];
+      return { id: n.id, x: p?.x ?? 400, y: p?.y ?? 300 };
+    });
 
-    let x = nodeX;
-    let y = nodeY;
-    let anchor: 'start' | 'middle' | 'end' = 'middle';
+    const rectOverlap = (a: BBox, b: BBox) => {
+      const ox = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0));
+      const oy = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+      return ox * oy;
+    };
 
-    if (Math.abs(cosA) <= 0.38) {
-      // Primarily vertical: above or below
-      anchor = 'middle';
-      if (sinA < 0) {
-        y = nodeY - haloRadius;
-      } else {
-        y = nodeY + haloRadius + 3;
-      }
-    } else if (cosA > 0.38) {
-      // Outward right
-      anchor = 'start';
-      x = nodeX + haloRadius;
-      y = nodeY + sinA * 6 + 3;
-    } else {
-      // Outward left
-      anchor = 'end';
-      x = nodeX - haloRadius;
-      y = nodeY + sinA * 6 + 3;
-    }
+    // Place active/hovered node first so it claims its cleanest outward direction
+    const ordered = [...connectionsGraphData].sort((a, b) => {
+      const aPri = a.id === activeId ? 2 : a.id === selectedNodeId ? 1 : 0;
+      const bPri = b.id === activeId ? 2 : b.id === selectedNodeId ? 1 : 0;
+      return bPri - aPri;
+    });
 
-    // Boundary containment within 800x600 SVG canvas
-    y = Math.max(16, Math.min(586, y));
-    if (anchor === 'middle') {
-      x = Math.max(50, Math.min(750, x));
-    } else if (anchor === 'start') {
-      x = Math.min(715, x);
-    } else {
-      x = Math.max(85, x);
-    }
+    ordered.forEach((node) => {
+      const pos = positions[node.id] || initialPositions[node.id];
+      if (!pos) return;
+      const isSelected = node.id === selectedNodeId || node.id === hoveredNodeId;
+      const haloRadius = isSelected ? 22 : 16;
+      const labelW = Math.max(46, node.name.length * 6.0 + 10);
+      const labelH = 14;
+      const idealAngle = getIdealLabelAngle(node.id, pos.x, pos.y);
 
-    return { x, y, anchor };
-  };
+      const candidateDirs: {
+        angle: number;
+        dx: number;
+        dy: number;
+        anchor: 'start' | 'middle' | 'end';
+      }[] = [
+        // 8 balanced directions around the node
+        { angle: -Math.PI / 2, dx: 0, dy: -(haloRadius + 2), anchor: 'middle' }, // Top
+        { angle: Math.PI / 2, dx: 0, dy: haloRadius + 4, anchor: 'middle' }, // Bottom
+        { angle: -Math.PI / 4, dx: haloRadius * 0.8, dy: -(haloRadius + 1), anchor: 'start' }, // Top-Right
+        { angle: Math.PI / 4, dx: haloRadius * 0.8, dy: haloRadius + 2, anchor: 'start' }, // Bottom-Right
+        { angle: (3 * Math.PI) / 4, dx: -haloRadius * 0.8, dy: haloRadius + 2, anchor: 'end' }, // Bottom-Left
+        { angle: (-3 * Math.PI) / 4, dx: -haloRadius * 0.8, dy: -(haloRadius + 1), anchor: 'end' }, // Top-Left
+        { angle: 0, dx: haloRadius + 4, dy: 3, anchor: 'start' }, // Right
+        { angle: Math.PI, dx: -(haloRadius + 4), dy: 3, anchor: 'end' }, // Left
+      ];
+
+      let best = {
+        score: Infinity,
+        x: pos.x,
+        y: pos.y + haloRadius + 4,
+        anchor: 'middle' as 'start' | 'middle' | 'end',
+        bbox: { x0: 0, y0: 0, x1: 0, y1: 0 },
+      };
+
+      candidateDirs.forEach((cand) => {
+        let cx = Math.max(12, Math.min(788, pos.x + cand.dx));
+        const cy = Math.max(16, Math.min(586, pos.y + cand.dy));
+        if (cand.anchor === 'middle') cx = Math.max(labelW / 2 + 6, Math.min(800 - labelW / 2 - 6, cx));
+        if (cand.anchor === 'start') cx = Math.min(800 - labelW - 6, cx);
+        if (cand.anchor === 'end') cx = Math.max(labelW + 6, cx);
+
+        const x0 =
+          cand.anchor === 'start' ? cx - 2 : cand.anchor === 'end' ? cx - labelW : cx - labelW / 2;
+        const x1 = x0 + labelW;
+        const y0 = cy - 11;
+        const y1 = y0 + labelH;
+        const bbox: BBox = { x0, y0, x1, y1 };
+
+        let overlapCost = 0;
+        for (const placed of placedBoxes) {
+          overlapCost += rectOverlap(bbox, placed) * 600;
+        }
+        for (const nc of nodeCircles) {
+          if (nc.id === node.id) continue;
+          const nBox: BBox = { x0: nc.x - 13, y0: nc.y - 13, x1: nc.x + 13, y1: nc.y + 13 };
+          overlapCost += rectOverlap(bbox, nBox) * 200;
+        }
+
+        let angDiff = Math.abs(((cand.angle - idealAngle + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+        if (isNaN(angDiff)) angDiff = 0;
+        const boundsPenalty =
+          (x0 < 4 ? (4 - x0) * 150 : 0) +
+          (x1 > 796 ? (x1 - 796) * 150 : 0) +
+          (y0 < 4 ? (4 - y0) * 150 : 0) +
+          (y1 > 596 ? (y1 - 596) * 150 : 0);
+
+        const totalScore = overlapCost + boundsPenalty + angDiff * 18;
+        if (totalScore < best.score) {
+          best = { score: totalScore, x: cx, y: cy, anchor: cand.anchor, bbox };
+        }
+      });
+
+      placedBoxes.push(best.bbox);
+      result[node.id] = { x: best.x, y: best.y, anchor: best.anchor };
+    });
+
+    return result;
+  }, [positions, initialPositions, selectedNodeId, hoveredNodeId, activeId]);
 
   return (
     <section
@@ -690,7 +733,11 @@ export const ConnectionsGraphSection: React.FC = () => {
                   const isDimmed = activeNode !== null && !isIncident;
 
                   const color = getNodeColor(node.type);
-                  const labelPos = getLabelPlacement(node.id, pos.x, pos.y, isSelected || isHovered);
+                  const labelPos = resolvedLabelPositions[node.id] || {
+                    x: pos.x,
+                    y: pos.y + 18,
+                    anchor: 'middle' as const,
+                  };
 
                   return (
                     <g
